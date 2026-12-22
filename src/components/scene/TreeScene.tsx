@@ -5,6 +5,7 @@ import { memo, useMemo } from "react";
 import { GiftArt } from "@/components/gift/GiftArt";
 import type { GiftSummary } from "@/lib/types";
 import { ChristmasTree, Ground, TreeBackdrop, TreeDefs } from "./ChristmasTree";
+import { TreeLights } from "./TreeLights";
 import { GIFT_SLOTS, SCENE_H, SCENE_W } from "./tree-geometry";
 
 interface Props {
@@ -13,15 +14,17 @@ interface Props {
   onOpen: (gift: GiftSummary) => void;
 }
 
-/** Static parts never re-render when gifts change. */
+const VIEWBOX = `0 0 ${SCENE_W} ${SCENE_H}`;
+
+/** The tree itself: a still picture, painted once and never touched again. */
 const StaticTree = memo(function StaticTree() {
   return (
-    <>
+    <svg viewBox={VIEWBOX} className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
       <TreeDefs />
       <TreeBackdrop />
       <Ground />
       <ChristmasTree />
-    </>
+    </svg>
   );
 });
 
@@ -39,13 +42,15 @@ export function TreeScene({ gifts, newGiftId, onOpen }: Props) {
   }, [gifts]);
 
   return (
-    <svg
-      viewBox={`0 0 ${SCENE_W} ${SCENE_H}`}
-      className="h-full w-full overflow-visible"
+    <div
+      className="relative h-full w-full"
       role="img"
       aria-label={`A Christmas tree with ${gifts.length} ${gifts.length === 1 ? "gift" : "gifts"} beneath it`}
     >
       <StaticTree />
+      <TreeLights />
+      {/* gifts get their own layer, so hovering one never repaints the tree */}
+      <svg viewBox={VIEWBOX} className="absolute inset-0 h-full w-full overflow-visible [will-change:transform]" style={{ pointerEvents: "none" }}>
 
       <g>
         <AnimatePresence>
@@ -58,6 +63,7 @@ export function TreeScene({ gifts, newGiftId, onOpen }: Props) {
                   tabIndex={0}
                   aria-label={`Open gift ${index + 1}${gift.title ? `: ${gift.title}` : ""}`}
                   className="gift-node cursor-pointer outline-none"
+                  pointerEvents="auto"
                   style={{ originX: 0.5, originY: 1 }}
                   initial={reduce ? { opacity: 0 } : { opacity: 0, y: isNew ? -340 : 24, scale: isNew ? 1.15 : 0.7 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -86,7 +92,8 @@ export function TreeScene({ gifts, newGiftId, onOpen }: Props) {
           })}
         </AnimatePresence>
       </g>
-    </svg>
+      </svg>
+    </div>
   );
 }
 

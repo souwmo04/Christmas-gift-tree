@@ -1,11 +1,8 @@
-import type { CSSProperties } from "react";
 import {
-  BAUBLES,
   CX,
   GARLANDS,
   SKIRT,
   SKIRT_SHAPE,
-  SPARKLES,
   STAR,
   TIERS,
   starFacets,
@@ -21,9 +18,6 @@ const BAUBLE: Record<BaubleColor, [light: string, base: string, dark: string]> =
   navy: ["#9ab6ee", "#2d4b88", "#121f42"],
   blush: ["#fff2ef", "#e9a3a1", "#9c5557"],
 };
-
-const anim = (dur: number, delay: number, extra?: CSSProperties) =>
-  ({ "--dur": `${dur}s`, "--delay": `${delay}s`, ...extra }) as CSSProperties;
 
 /** Shared <defs> for the scene. */
 export function TreeDefs() {
@@ -89,24 +83,12 @@ export function TreeDefs() {
         <stop offset="0" stopColor="#d79c32" />
         <stop offset="1" stopColor="#9a6514" />
       </linearGradient>
-      <radialGradient id="tr-star-glow" cx="0.5" cy="0.5" r="0.5">
-        <stop offset="0" stopColor="#ffd98a" stopOpacity="0.75" />
-        <stop offset="0.4" stopColor="#ffd98a" stopOpacity="0.25" />
-        <stop offset="1" stopColor="#ffd98a" stopOpacity="0" />
-      </radialGradient>
 
       {Object.entries(BAUBLE).map(([k, [light, base, dark]]) => (
         <radialGradient key={k} id={`tr-b-${k}`} cx="0.36" cy="0.3" r="0.78">
           <stop offset="0" stopColor={light} />
           <stop offset="0.42" stopColor={base} />
           <stop offset="1" stopColor={dark} />
-        </radialGradient>
-      ))}
-
-      {["#e8463c", "#f4b640", "#3f8fd6", "#ef7fa6", "#fff1cf", "#45b37b"].map((c) => (
-        <radialGradient key={c} id={`tr-halo-${c.slice(1)}`} cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor={c} stopOpacity="0.9" />
-          <stop offset="1" stopColor={c} stopOpacity="0" />
         </radialGradient>
       ))}
 
@@ -189,63 +171,26 @@ export function ChristmasTree() {
               <g>
                 <path d={garland.wire} fill="none" stroke="#14231b" strokeOpacity="0.55" strokeWidth="1.4" />
                 {garland.bulbs.map((b, k) => (
-                  <g key={k}>
-                    <circle
-                      className="bulb-halo"
-                      style={anim(b.dur, b.delay)}
-                      cx={b.x}
-                      cy={b.y}
-                      r={b.r * 3.2}
-                      fill={`url(#tr-halo-${b.color.slice(1)})`}
-                    />
-                    <g transform={`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${b.rot.toFixed(1)})`}>
-                      <rect x={-b.r * 0.45} y={-b.r * 1.55} width={b.r * 0.9} height={b.r * 0.7} rx="0.6" fill="#2b2f2b" />
-                      <ellipse className="bulb" style={anim(b.dur, b.delay)} rx={b.r * 0.78} ry={b.r} fill={b.color} />
-                      <ellipse cx={-b.r * 0.25} cy={-b.r * 0.3} rx={b.r * 0.22} ry={b.r * 0.38} fill="#fff" opacity="0.7" />
-                    </g>
+                  <g key={k} transform={`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${b.rot.toFixed(1)})`}>
+                    <rect x={-b.r * 0.45} y={-b.r * 1.55} width={b.r * 0.9} height={b.r * 0.7} rx="0.6" fill="#2b2f2b" />
+                    <ellipse rx={b.r * 0.78} ry={b.r} fill={b.color} />
+                    <ellipse cx={-b.r * 0.25} cy={-b.r * 0.3} rx={b.r * 0.22} ry={b.r * 0.38} fill="#fff" opacity="0.7" />
                   </g>
                 ))}
               </g>
             )}
 
-            {BAUBLES.filter((o) => o.tier === t.i).map((o, k) => (
-              <g key={k} className="sway" style={anim(o.dur, o.delay, { transformOrigin: `${o.hx}px ${o.hy}px` })}>
-                <line x1={o.hx} y1={o.hy} x2={o.hx} y2={o.hy + o.len} stroke="#b98d3c" strokeWidth="1.1" />
-                <rect x={o.hx - o.r * 0.32} y={o.hy + o.len - 1} width={o.r * 0.64} height={o.r * 0.42} rx="1" fill="#d8ae55" />
-                <circle cx={o.hx} cy={o.hy + o.len + o.r * 1.18} r={o.r} fill={`url(#tr-b-${o.color})`} />
-                <ellipse
-                  cx={o.hx - o.r * 0.34}
-                  cy={o.hy + o.len + o.r * 0.82}
-                  rx={o.r * 0.26}
-                  ry={o.r * 0.16}
-                  transform={`rotate(-30 ${o.hx - o.r * 0.34} ${o.hy + o.len + o.r * 0.82})`}
-                  fill="#fff"
-                  opacity="0.85"
-                />
-              </g>
-            ))}
           </g>
         );
       })}
 
       {/* star */}
-      <circle className="star-glow" cx={STAR.x} cy={STAR.y} r={STAR.r * 2.3} fill="url(#tr-star-glow)" />
       <rect x={CX - 4} y={STAR.y + 14} width="8" height={TIERS[0].yTop - STAR.y - 10} rx="3" fill="#a9782a" />
       <path d={STAR_OUTLINE} fill="#b77d22" stroke="#b77d22" strokeWidth="5" strokeLinejoin="round" />
       {STAR_FACETS.map((s, k) => (
         <path key={k} d={s.d} fill={s.light ? "url(#tr-star-light)" : "url(#tr-star-dark)"} />
       ))}
 
-      {/* sparkles */}
-      {SPARKLES.map((s, k) => (
-        <path
-          key={k}
-          className="sparkle"
-          style={anim(s.dur, s.delay)}
-          d={`M${s.x} ${s.y - s.s} Q${s.x} ${s.y} ${s.x + s.s} ${s.y} Q${s.x} ${s.y} ${s.x} ${s.y + s.s} Q${s.x} ${s.y} ${s.x - s.s} ${s.y} Q${s.x} ${s.y} ${s.x} ${s.y - s.s}Z`}
-          fill="#d6a443"
-        />
-      ))}
     </g>
   );
 }

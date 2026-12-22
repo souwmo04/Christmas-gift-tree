@@ -23,8 +23,6 @@
 
 :root {
   color-scheme: light;
-  --px: 0;
-  --py: 0;
 }
 
 html {
@@ -104,65 +102,55 @@ body {
   background-position: 100% 100%;
 }
 
-/* ── Tree animations (pure CSS = cheap) ─────────────────────── */
-.bulb {
-  animation: bulb var(--dur, 3s) ease-in-out var(--delay, 0s) infinite;
+/* ── Tree animations ─────────────────────────────────────────
+   Only opacity/transform on HTML-level layers, so the compositor runs them
+   without restyling or repainting anything on the main thread. */
+.fx-twinkle {
+  will-change: opacity;
+  animation: twinkle var(--dur, 3s) ease-in-out var(--delay, 0s) infinite;
 }
-@keyframes bulb {
+@keyframes twinkle {
   0%,
   100% {
     opacity: 1;
   }
   50% {
-    opacity: 0.55;
-  }
-}
-.bulb-halo {
-  animation: halo var(--dur, 3s) ease-in-out var(--delay, 0s) infinite;
-}
-@keyframes halo {
-  0%,
-  100% {
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 0.1;
+    opacity: 0.22;
   }
 }
 
-.sway {
-  transform-box: view-box;
+.fx-sway {
+  transform-origin: 50% 0;
+  will-change: transform;
   animation: sway var(--dur, 6s) ease-in-out var(--delay, 0s) infinite alternate;
 }
 @keyframes sway {
   from {
-    transform: rotate(-3deg);
+    transform: rotate(-4deg);
   }
   to {
-    transform: rotate(3deg);
+    transform: rotate(4deg);
   }
 }
 
-.star-glow {
-  transform-box: fill-box;
-  transform-origin: center;
+.fx-star {
+  will-change: transform, opacity;
   animation: star-glow 4.5s ease-in-out infinite;
 }
 @keyframes star-glow {
   0%,
   100% {
-    opacity: 0.55;
+    opacity: 0.6;
     transform: scale(0.94);
   }
   50% {
-    opacity: 0.9;
-    transform: scale(1.06);
+    opacity: 1;
+    transform: scale(1.08);
   }
 }
 
-.sparkle {
-  transform-box: fill-box;
-  transform-origin: center;
+.fx-sparkle {
+  will-change: transform, opacity;
   animation: sparkle var(--dur, 4s) ease-in-out var(--delay, 0s) infinite;
 }
 @keyframes sparkle {
@@ -178,9 +166,23 @@ body {
   }
 }
 
-/* parallax driven by --px / --py set from pointer position */
+/* gentle bob for the gift preview */
+.fx-bob {
+  will-change: transform;
+  animation: bob 4s ease-in-out infinite;
+}
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+/* parallax: the pointer handler sets the transform directly */
 .parallax {
-  transform: translate3d(calc(var(--px) * var(--depth, 10) * 1px), calc(var(--py) * var(--depth, 10) * 1px), 0);
   transition: transform 0.8s var(--ease-soft);
   will-change: transform;
 }

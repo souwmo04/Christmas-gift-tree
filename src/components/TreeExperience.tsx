@@ -103,8 +103,8 @@ export function TreeExperience({ tree, initialGifts, isHome, welcome = false, si
 
       {/* header */}
       <header
-        className={`fixed inset-x-0 top-0 z-40 transition-[background-color,box-shadow,backdrop-filter] duration-500 ${
-          scrolled ? "bg-paper/80 shadow-[0_1px_0_rgba(27,35,31,0.08)] backdrop-blur-xl" : ""
+        className={`fixed inset-x-0 top-0 z-40 transition-[background-color,box-shadow] duration-500 ${
+          scrolled ? "bg-paper/95 shadow-[0_1px_0_rgba(27,35,31,0.08)]" : ""
         }`}
       >
         <div
@@ -138,7 +138,7 @@ export function TreeExperience({ tree, initialGifts, isHome, welcome = false, si
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1.6, ease, delay: 0.1 }}
           >
-            <div className="parallax h-full w-full" style={{ "--depth": -4 } as React.CSSProperties}>
+            <div className="parallax h-full w-full" data-depth="-4">
               <TreeScene gifts={gifts} newGiftId={newGiftId} onOpen={setOpening} />
             </div>
           </motion.div>
@@ -302,6 +302,6 @@ export function TreeExperience({ tree, initialGifts, isHome, welcome = false, si
 }
 
 const fadeUp = {
-  hidden: { opacity: 0, y: 22, filter: "blur(6px)" },
-  show: { opacity: 1, y: 0, filter: "blur(0px)" },
+  hidden: { opacity: 0, y: 22 },
+  show: { opacity: 1, y: 0 },
 };

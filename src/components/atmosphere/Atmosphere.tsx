@@ -5,8 +5,8 @@ import { Particles } from "./Particles";
 
 /**
  * A quiet, wintry-daylight backdrop: warm paper, a soft light pool,
- * fine grain and a gentle snowfall. Pointer position feeds the
- * --px / --py variables used for subtle parallax.
+ * fine grain and a gentle snowfall. Pointer position nudges the
+ * `.parallax` layers (their `data-depth` sets how far).
  */
 export function Atmosphere() {
   useEffect(() => {
@@ -16,9 +16,13 @@ export function Atmosphere() {
     const onMove = (e: PointerEvent) => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        const root = document.documentElement;
-        root.style.setProperty("--px", ((e.clientX / window.innerWidth) * 2 - 1).toFixed(3));
-        root.style.setProperty("--py", ((e.clientY / window.innerHeight) * 2 - 1).toFixed(3));
+        // move each parallax layer directly: a CSS variable would restyle everything inside it
+        const x = ((e.clientX / window.innerWidth) * 2 - 1).toFixed(3);
+        const y = ((e.clientY / window.innerHeight) * 2 - 1).toFixed(3);
+        document.querySelectorAll<HTMLElement>(".parallax").forEach((el) => {
+          const depth = Number(el.dataset.depth ?? 10);
+          el.style.transform = `translate3d(${(+x * depth).toFixed(2)}px, ${(+y * depth).toFixed(2)}px, 0)`;
+        });
       });
     };
     window.addEventListener("pointermove", onMove, { passive: true });

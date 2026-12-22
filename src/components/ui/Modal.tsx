@@ -88,7 +88,7 @@ export function Modal({ open, onClose, label, children, className = "", bare = f
           transition={{ duration: 0.4 }}
         >
           <motion.div
-            className="absolute inset-0 bg-[#2a2620]/30 backdrop-blur-[6px]"
+            className="absolute inset-0 bg-[#2a2620]/40"
             onClick={() => onCloseRef.current()}
             aria-hidden
           />

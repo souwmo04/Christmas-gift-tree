@@ -166,13 +166,9 @@ export function LeaveGiftModal({ open, treeId, treeName, onClose, onCreated }: P
                     exit={{ opacity: 0, scale: 0.9 }}
                     transition={{ type: "spring", stiffness: 240, damping: 22 }}
                   >
-                    <motion.div
-                      className="h-full w-full"
-                      animate={{ y: [0, -5, 0] }}
-                      transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-                    >
+                    <div className="fx-bob h-full w-full">
                       <GiftIcon look={look} glow className="h-full w-full" />
-                    </motion.div>
+                    </div>
                   </motion.div>
                 </AnimatePresence>
                 <button

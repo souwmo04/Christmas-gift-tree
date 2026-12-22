@@ -8,11 +8,22 @@ import { createSupabaseStore } from "./supabase-store";
 
 export type NewGift = Omit<GiftInput, "website" | "elapsedMs">;
 
+/** A tree as stored: the public fields plus the hash of the creator's owner key (never sent to browsers). */
+export type StoredTree = Tree & { ownerKeyHash?: string };
+
+export interface NewTree {
+  id: string;
+  name: string;
+  decor?: TreeDecor;
+  privateGifts?: boolean;
+  ownerKeyHash?: string;
+}
+
 export interface GiftStore {
   readonly kind: "supabase" | "netlify-blobs" | "file";
-  getTree(id: string): Promise<Tree | null>;
+  getTree(id: string): Promise<StoredTree | null>;
   /** Inserts the tree; returns null if the id is already taken. */
-  createTree(tree: { id: string; name: string; decor?: TreeDecor }): Promise<Tree | null>;
+  createTree(tree: NewTree): Promise<StoredTree | null>;
   listGifts(treeId: string, limit: number): Promise<GiftSummary[]>;
   countGifts(treeId: string): Promise<number>;
   getGift(treeId: string, giftId: string): Promise<GiftDetail | null>;

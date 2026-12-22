@@ -1,10 +1,10 @@
 import "server-only";
 import type { TreeDecor } from "@/lib/tree-decor";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { HOME_TREE_ID, HOME_TREE_NAME, MAX_GIFTS_PER_TREE } from "../config";
-import type { TreeWithGifts } from "../types";
+import type { Tree, TreeWithGifts } from "../types";
 import { TREE_ID_RE } from "../validation";
-import { getStore } from "./store";
+import { getStore, type StoredTree } from "./store";
 
 export async function loadTree(id: string): Promise<TreeWithGifts | null> {
   if (!TREE_ID_RE.test(id)) return null;
@@ -13,7 +13,28 @@ export async function loadTree(id: string): Promise<TreeWithGifts | null> {
   if (!tree && id === HOME_TREE_ID) tree = await ensureHomeTree();
   if (!tree) return null;
   const gifts = await store.listGifts(id, MAX_GIFTS_PER_TREE);
-  return { tree, gifts };
+  return { tree: publicTree(tree), gifts };
+}
+
+/** What browsers may see of a tree: never the owner key hash. */
+export function publicTree({ ownerKeyHash: _hash, ...tree }: StoredTree): Tree {
+  void _hash;
+  return tree;
+}
+
+/* ── Owner keys (creator-only gifts) ─────────────────────────── */
+
+const hashKey = (key: string) => createHash("sha256").update(`gift-tree-owner:${key}`).digest("hex");
+
+export const newOwnerKey = () => randomBytes(24).toString("base64url");
+
+/** Does this request carry the tree's owner key? */
+export function isOwner(tree: StoredTree, req: Request): boolean {
+  const key = req.headers.get("x-owner-key")?.trim();
+  if (!key || !tree.ownerKeyHash || key.length > 100) return false;
+  const a = Buffer.from(hashKey(key), "hex");
+  const b = Buffer.from(tree.ownerKeyHash, "hex");
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 /** The home page tree is created on first visit, with a welcome gift from the elves. */
@@ -45,11 +66,18 @@ export function newTreeId(length = 10): string {
   return id;
 }
 
-export async function createTree(name: string, decor?: TreeDecor) {
+export async function createTree(name: string, decor?: TreeDecor, privateGifts = false) {
   const store = getStore();
+  const ownerKey = privateGifts ? newOwnerKey() : null;
   for (let attempt = 0; attempt < 5; attempt++) {
-    const tree = await store.createTree({ id: newTreeId(), name, decor });
-    if (tree) return tree;
+    const tree = await store.createTree({
+      id: newTreeId(),
+      name,
+      decor,
+      privateGifts,
+      ownerKeyHash: ownerKey ? hashKey(ownerKey) : undefined,
+    });
+    if (tree) return { tree: publicTree(tree), ownerKey };
   }
   throw new Error("Could not allocate a tree id");
 }

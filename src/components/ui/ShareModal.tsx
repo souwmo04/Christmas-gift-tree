@@ -10,9 +10,11 @@ interface Props {
   treeName: string;
   welcome?: boolean;
   onCopied: () => void;
+  /** the creator's private link (only shown to the owner of a creator-only tree) */
+  ownerLink?: string | null;
 }
 
-export function ShareModal({ open, onClose, path, treeName, welcome = false, onCopied }: Props) {
+export function ShareModal({ open, onClose, path, treeName, welcome = false, onCopied, ownerLink }: Props) {
   const [url, setUrl] = useState(path);
   const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
@@ -26,13 +28,29 @@ export function ShareModal({ open, onClose, path, treeName, welcome = false, onC
 
   const text = `Come leave a little gift under ${treeName} 🎄✨`;
 
+  const [ownerCopied, setOwnerCopied] = useState(false);
+
   async function copy() {
+    await writeClipboard(url);
+    setCopied(true);
+    onCopied();
+    setTimeout(() => setCopied(false), 2200);
+  }
+
+  async function copyOwner() {
+    if (!ownerLink) return;
+    await writeClipboard(ownerLink);
+    setOwnerCopied(true);
+    setTimeout(() => setOwnerCopied(false), 2200);
+  }
+
+  async function writeClipboard(value: string) {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(value);
     } catch {
       // fallback for older browsers / insecure contexts
       const ta = document.createElement("textarea");
-      ta.value = url;
+      ta.value = value;
       ta.style.position = "fixed";
       ta.style.opacity = "0";
       document.body.appendChild(ta);
@@ -40,9 +58,6 @@ export function ShareModal({ open, onClose, path, treeName, welcome = false, onC
       document.execCommand("copy");
       ta.remove();
     }
-    setCopied(true);
-    onCopied();
-    setTimeout(() => setCopied(false), 2200);
   }
 
   async function nativeShare() {
@@ -120,6 +135,19 @@ export function ShareModal({ open, onClose, path, treeName, welcome = false, onC
             Email
           </a>
         </div>
+
+        {ownerLink && (
+          <div className="relative mt-7 rounded-2xl bg-paper-200/70 p-4 ring-1 ring-ink/5">
+            <p className="text-[12px] uppercase tracking-[0.16em] text-ink-mute">Only for you · keep it secret</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+              Only you can open the gifts on this tree. This browser remembers you. To open them on another phone or
+              computer, use your private link. Don&apos;t share it: anyone with it can open your gifts.
+            </p>
+            <button type="button" onClick={copyOwner} className="btn-line mt-3 w-full rounded-full px-4 py-2.5 text-sm">
+              {ownerCopied ? "Private link copied" : "Copy my private link"}
+            </button>
+          </div>
+        )}
       </div>
     </Modal>
   );

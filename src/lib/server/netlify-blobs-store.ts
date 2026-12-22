@@ -1,8 +1,8 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { getStore as getBlobStore } from "@netlify/blobs";
-import type { GiftDetail, GiftSummary, Tree } from "../types";
-import type { GiftStore, NewGift } from "./store";
+import type { GiftDetail, GiftSummary } from "../types";
+import type { GiftStore, NewGift, StoredTree } from "./store";
 
 /**
  * Netlify Blobs storage — built into every Netlify site, no database needed.
@@ -90,11 +90,17 @@ export function createNetlifyBlobsStore(): GiftStore {
     kind: "netlify-blobs",
 
     async getTree(id) {
-      return ((await blobs().get(`trees/${id}`, { type: "json" })) as Tree | null) ?? null;
+      return ((await blobs().get(`trees/${id}`, { type: "json" })) as StoredTree | null) ?? null;
     },
 
-    async createTree({ id, name, decor }) {
-      const tree: Tree = { id, name, createdAt: new Date().toISOString(), ...(decor ? { decor } : {}) };
+    async createTree({ id, name, decor, privateGifts, ownerKeyHash }) {
+      const tree: StoredTree = {
+          id,
+          name,
+          createdAt: new Date().toISOString(),
+          ...(decor ? { decor } : {}),
+          ...(privateGifts ? { privateGifts: true, ownerKeyHash } : {}),
+        };
       const { modified } = await blobs().setJSON(`trees/${id}`, tree, { onlyIfNew: true });
       return modified ? tree : null;
     },

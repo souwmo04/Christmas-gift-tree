@@ -10,6 +10,8 @@ import { GiftIcon } from "./GiftArt";
 interface Props {
   gift: GiftSummary | null;
   treeId: string;
+  /** sent with the request when this tree's gifts are creator-only */
+  ownerKey?: string | null;
   onClose: () => void;
   onLeaveGift: () => void;
 }
@@ -24,19 +26,19 @@ const PARTICLES = Array.from({ length: 22 }, (_, i) => {
   return { x: Math.cos(a) * d, y: Math.sin(a) * d, s: 3 + (i % 5), delay: ((i * 7) % 10) * 0.03, i };
 });
 
-export function OpenGiftModal({ gift, treeId, onClose, onLeaveGift }: Props) {
+export function OpenGiftModal({ gift, treeId, ownerKey, onClose, onLeaveGift }: Props) {
   // keep the last gift around so the exit animation still has something to render
   const [shown, setShown] = useState<GiftSummary | null>(gift);
   if (gift && gift !== shown) setShown(gift);
 
   return (
     <Modal open={!!gift} onClose={onClose} label="Opening a gift" bare className="max-w-lg">
-      {shown && <GiftStage key={shown.id} gift={shown} treeId={treeId} onClose={onClose} onLeaveGift={onLeaveGift} />}
+      {shown && <GiftStage key={shown.id} gift={shown} treeId={treeId} ownerKey={ownerKey} onClose={onClose} onLeaveGift={onLeaveGift} />}
     </Modal>
   );
 }
 
-function GiftStage({ gift, treeId, onClose, onLeaveGift }: Props & { gift: GiftSummary }) {
+function GiftStage({ gift, treeId, ownerKey, onClose, onLeaveGift }: Props & { gift: GiftSummary }) {
   const reduce = useReducedMotion();
   const [phase, setPhase] = useState<Phase>(reduce ? "open" : "shake");
   const [detail, setDetail] = useState<GiftDetail | null>(null);
@@ -45,7 +47,10 @@ function GiftStage({ gift, treeId, onClose, onLeaveGift }: Props & { gift: GiftS
 
   useEffect(() => {
     const ctrl = new AbortController();
-    fetch(`/api/trees/${encodeURIComponent(treeId)}/gifts/${gift.id}`, { signal: ctrl.signal })
+    fetch(`/api/trees/${encodeURIComponent(treeId)}/gifts/${gift.id}`, {
+      signal: ctrl.signal,
+      headers: ownerKey ? { "x-owner-key": ownerKey } : undefined,
+    })
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || "This gift seems stuck. Please try again.");
@@ -55,7 +60,7 @@ function GiftStage({ gift, treeId, onClose, onLeaveGift }: Props & { gift: GiftS
         if (e.name !== "AbortError") setError(e.message || "This gift seems stuck. Please try again.");
       });
     return () => ctrl.abort();
-  }, [gift.id, treeId]);
+  }, [gift.id, treeId, ownerKey]);
 
   useEffect(() => {
     const timers = reduce

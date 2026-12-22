@@ -29,6 +29,9 @@ create table if not exists public.trees (
 
 -- How the tree is decorated (see src/lib/tree-decor.ts); null = defaults.
 alter table public.trees add column if not exists decor jsonb;
+-- Creator-only gifts: only the holder of the owner key (stored as a sha256 hash) can open them.
+alter table public.trees add column if not exists private_gifts boolean not null default false;
+alter table public.trees add column if not exists owner_key_hash text;
 
 -- ── Gifts ───────────────────────────────────────────────────────
 create table if not exists public.gifts (

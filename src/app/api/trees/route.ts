@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return json({ error: "Please check the form.", fields: fieldErrors(parsed.error) }, 422);
   }
-  const { ownerName, decor, website, elapsedMs } = parsed.data;
+  const { ownerName, decor, privateGifts, website, elapsedMs } = parsed.data;
 
   // Honeypot: bots fill hidden fields; quietly refuse.
   if (website) return json({ error: "Please try again." }, 400);
@@ -36,8 +36,9 @@ export async function POST(req: Request) {
       });
     }
 
-    const tree = await createTree(`${possessive(ownerName)} Christmas Tree`, decor);
-    return json({ tree }, 201);
+    const { tree, ownerKey } = await createTree(`${possessive(ownerName)} Christmas Tree`, decor, !!privateGifts);
+    // the owner key is shown once, to its creator; only its hash is stored
+    return json(ownerKey ? { tree, ownerKey } : { tree }, 201);
   } catch (err) {
     if (err instanceof StorageNotConfiguredError) return json({ error: err.message }, 503);
     console.error("create tree failed", err);

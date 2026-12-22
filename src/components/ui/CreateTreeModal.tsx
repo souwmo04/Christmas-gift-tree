@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { StaticTree } from "@/components/scene/TreeScene";
 import { TreeLights } from "@/components/scene/TreeLights";
 import { LIMITS } from "@/lib/config";
+import { saveOwnerKey } from "@/lib/owner-key";
 import {
   DEFAULT_DECOR,
   LIGHTS,
@@ -51,6 +52,7 @@ export function CreateTreeModal({ open, onClose }: { open: boolean; onClose: () 
   const [decor, setDecor] = useState<TreeDecor>(DEFAULT_DECOR);
   const [step, setStep] = useState<"decorate" | "name">("decorate");
   const [tab, setTab] = useState<Tab>("tree");
+  const [privateGifts, setPrivateGifts] = useState(true);
   const openedAt = useRef(0);
   const nameRef = useRef<HTMLInputElement>(null);
 
@@ -89,7 +91,7 @@ export function CreateTreeModal({ open, onClose }: { open: boolean; onClose: () 
       const res = await fetch("/api/trees", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ownerName: name, decor, website, elapsedMs: Date.now() - openedAt.current }),
+        body: JSON.stringify({ ownerName: name, decor, privateGifts, website, elapsedMs: Date.now() - openedAt.current }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -97,6 +99,7 @@ export function CreateTreeModal({ open, onClose }: { open: boolean; onClose: () 
         setBusy(false);
         return;
       }
+      if (data.ownerKey) saveOwnerKey(data.tree.id, data.ownerKey);
       router.push(`/tree/${data.tree.id}?welcome=1`);
     } catch {
       setError("You seem to be offline. Please try again.");
@@ -244,6 +247,27 @@ export function CreateTreeModal({ open, onClose }: { open: boolean; onClose: () 
                     It will be called <em className="font-display text-sm text-ink">{name.trim()}&apos;s Christmas Tree</em>
                   </span>
                 )}
+              </label>
+              <label className="mt-6 flex cursor-pointer items-start justify-between gap-4 rounded-2xl bg-paper-200/60 p-4">
+                <span>
+                  <span className="block text-sm font-medium text-ink">Only I can open the gifts</span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-ink-mute">
+                    {privateGifts
+                      ? "Friends can visit and leave gifts, but they stay wrapped for everyone except you."
+                      : "Anyone with the link can open every gift."}
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={privateGifts}
+                  onChange={(e) => setPrivateGifts(e.target.checked)}
+                  className="peer sr-only"
+                />
+                <span
+                  aria-hidden
+                  className="relative mt-0.5 h-5 w-9 shrink-0 rounded-full bg-ink/15 transition peer-checked:bg-fir peer-focus-visible:ring-2 peer-focus-visible:ring-ink after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-4"
+                />
               </label>
               <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
                 <input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />

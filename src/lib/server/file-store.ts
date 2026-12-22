@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { GiftDetail, GiftSummary, Tree } from "../types";
-import type { GiftStore } from "./store";
+import type { GiftStore, StoredTree } from "./store";
 
 interface StoredGift extends GiftDetail {
   treeId: string;
@@ -67,10 +67,16 @@ export function createFileStore(): GiftStore {
       return (await read()).trees[id] ?? null;
     },
 
-    createTree({ id, name, decor }) {
+    createTree({ id, name, decor, privateGifts, ownerKeyHash }) {
       return mutate((data) => {
         if (data.trees[id]) return null;
-        const tree: Tree = { id, name, createdAt: new Date().toISOString(), ...(decor ? { decor } : {}) };
+        const tree: StoredTree = {
+          id,
+          name,
+          createdAt: new Date().toISOString(),
+          ...(decor ? { decor } : {}),
+          ...(privateGifts ? { privateGifts: true, ownerKeyHash } : {}),
+        };
         data.trees[id] = tree;
         return tree;
       });

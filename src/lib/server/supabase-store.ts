@@ -1,14 +1,16 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import type { TreeDecor } from "@/lib/tree-decor";
-import type { GiftDetail, GiftSummary, Tree } from "../types";
-import type { GiftStore, NewGift } from "./store";
+import type { GiftDetail, GiftSummary } from "../types";
+import type { GiftStore, NewGift, StoredTree } from "./store";
 
 interface TreeRow {
   id: string;
   name: string;
   created_at: string;
   decor: TreeDecor | null;
+  private_gifts: boolean | null;
+  owner_key_hash: string | null;
 }
 
 interface GiftRow {
@@ -26,7 +28,14 @@ interface GiftRow {
 
 const SUMMARY_COLUMNS = "id, title, wrap, ribbon, pattern, shape, created_at";
 
-const toTree = (r: TreeRow): Tree => ({ id: r.id, name: r.name, createdAt: r.created_at, ...(r.decor ? { decor: r.decor } : {}) });
+const toTree = (r: TreeRow): StoredTree => ({
+  id: r.id,
+  name: r.name,
+  createdAt: r.created_at,
+  ...(r.decor ? { decor: r.decor } : {}),
+  ...(r.private_gifts ? { privateGifts: true, ownerKeyHash: r.owner_key_hash ?? undefined } : {}),
+});
+const TREE_COLUMNS = "id, name, created_at, decor, private_gifts, owner_key_hash";
 
 const toSummary = (r: Pick<GiftRow, "id" | "title" | "wrap" | "ribbon" | "pattern" | "shape" | "created_at">): GiftSummary => ({
   id: r.id,
@@ -49,16 +58,19 @@ export function createSupabaseStore(url: string, serviceKey: string): GiftStore 
     kind: "supabase",
 
     async getTree(id) {
-      const { data, error } = await db.from("trees").select("id, name, created_at, decor").eq("id", id).maybeSingle();
+      const { data, error } = await db.from("trees").select(TREE_COLUMNS).eq("id", id).maybeSingle();
       if (error) throw error;
       return data ? toTree(data as TreeRow) : null;
     },
 
-    async createTree({ id, name, decor }) {
+    async createTree({ id, name, decor, privateGifts, ownerKeyHash }) {
       const { data, error } = await db
         .from("trees")
-        .upsert({ id, name, decor: decor ?? null }, { onConflict: "id", ignoreDuplicates: true })
-        .select("id, name, created_at, decor");
+        .upsert(
+          { id, name, decor: decor ?? null, private_gifts: !!privateGifts, owner_key_hash: privateGifts ? ownerKeyHash : null },
+          { onConflict: "id", ignoreDuplicates: true },
+        )
+        .select(TREE_COLUMNS);
       if (error) throw error;
       const row = (data as TreeRow[] | null)?.[0];
       return row ? toTree(row) : null;

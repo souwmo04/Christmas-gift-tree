@@ -78,6 +78,7 @@ export const treeInputSchema = z.object({
     message: "Please leave links out of your name.",
   }),
   decor: decorSchema.optional(),
+  privateGifts: z.boolean().optional(),
   website: z.string().optional(),
   elapsedMs: z.number().optional(),
 });

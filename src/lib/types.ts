@@ -7,6 +7,8 @@ export interface Tree {
   createdAt: string;
   /** missing on trees planted before decorations existed: use resolveDecor() */
   decor?: TreeDecor;
+  /** only the tree's creator (holding the owner key) can open its gifts */
+  privateGifts?: boolean;
 }
 
 /** What everyone sees under the tree — no sender or message until opened. */

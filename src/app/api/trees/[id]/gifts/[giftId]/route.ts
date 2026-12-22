@@ -1,14 +1,20 @@
-import { json } from "@/lib/server/service";
+import { isOwner, json } from "@/lib/server/service";
 import { getStore, StorageNotConfiguredError } from "@/lib/server/store";
 import { GIFT_ID_RE, TREE_ID_RE } from "@/lib/validation";
 
 /** Opening a gift reveals its sender and message. */
-export async function GET(_req: Request, ctx: RouteContext<"/api/trees/[id]/gifts/[giftId]">) {
+export async function GET(req: Request, ctx: RouteContext<"/api/trees/[id]/gifts/[giftId]">) {
   const { id, giftId } = await ctx.params;
   const treeId = id.toLowerCase();
   if (!TREE_ID_RE.test(treeId) || !GIFT_ID_RE.test(giftId)) return json({ error: "Gift not found." }, 404);
   try {
-    const gift = await getStore().getGift(treeId, giftId);
+    const store = getStore();
+    const tree = await store.getTree(treeId);
+    if (!tree) return json({ error: "Gift not found." }, 404);
+    if (tree.privateGifts && !isOwner(tree, req)) {
+      return json({ error: "Only the person who planted this tree can open its gifts.", locked: true }, 403);
+    }
+    const gift = await store.getGift(treeId, giftId);
     if (!gift) return json({ error: "Gift not found." }, 404);
     return json({ gift });
   } catch (err) {

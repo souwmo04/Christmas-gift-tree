@@ -34,6 +34,13 @@ Framer Motion · Supabase (Postgres) · deployable on Vercel.
 - **Opening a gift**: the box shakes, the lid flies off, light and sparkles
   burst out, and a paper note rises to reveal the sender and the
   message. A smooth animation wraps it back up when you close it.
+- **Only the creator opens the gifts (optional, on by default)**: when
+  planting a tree you can make its gifts creator-only. Friends with the share
+  link can still visit and leave gifts, but only the creator can open them.
+  The creator gets a secret owner key: their browser remembers it, and the
+  Share dialog offers a private link (`/tree/<id>#key=…`) for their other
+  devices. Only a hash of the key is stored, and the server checks it before
+  revealing any gift.
 - **Shareable trees**: every tree has a unique URL (`/tree/<id>`), a Copy Link
   button, native sharing via the Web Share API, WhatsApp, X and email links,
   and a dynamic social preview image.

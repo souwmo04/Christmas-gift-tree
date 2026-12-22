@@ -13,6 +13,7 @@ import { Countdown } from "@/components/ui/Countdown";
 import { CreateTreeModal } from "@/components/ui/CreateTreeModal";
 import { ShareModal } from "@/components/ui/ShareModal";
 import { Toast } from "@/components/ui/Toast";
+import { forgetOwnerKey, getOwnerKey, ownerLink, takeOwnerKeyFromHash } from "@/lib/owner-key";
 import { resolveDecor } from "@/lib/tree-decor";
 import type { GiftSummary, Tree } from "@/lib/types";
 
@@ -40,6 +41,30 @@ export function TreeExperience({ tree, initialGifts, isHome, welcome = false, si
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const scenePath = `/tree/${tree.id}`;
   const decor = useMemo(() => resolveDecor(tree.decor), [tree.decor]);
+  const isPrivate = !!tree.privateGifts;
+  // the creator's key for a creator-only tree, once the server has confirmed it
+  const [ownerKey, setOwnerKey] = useState<string | null>(null);
+  const [privateLink, setPrivateLink] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isPrivate) return;
+    const key = takeOwnerKeyFromHash(tree.id) ?? getOwnerKey(tree.id);
+    if (!key) return;
+    let live = true;
+    fetch(`/api/trees/${encodeURIComponent(tree.id)}/owner`, { headers: { "x-owner-key": key }, cache: "no-store" })
+      .then((r) => r.json())
+      .then((d: { owner?: boolean }) => {
+        if (!live) return;
+        if (d.owner) {
+          setOwnerKey(key);
+          setPrivateLink(ownerLink(window.location.origin, tree.id, key));
+        } else forgetOwnerKey(tree.id);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [isPrivate, tree.id]);
 
   const showToast = useCallback((msg: string) => {
     clearTimeout(toastTimer.current);
@@ -97,6 +122,12 @@ export function TreeExperience({ tree, initialGifts, isHome, welcome = false, si
     setLeaveOpen(true);
   };
 
+  const canOpen = !isPrivate || !!ownerKey;
+  const tryOpen = (gift: GiftSummary) => {
+    if (canOpen) setOpening(gift);
+    else showToast("Only the person who planted this tree can open its gifts. You can still leave one!");
+  };
+
   const count = gifts.length;
 
   return (
@@ -141,7 +172,7 @@ export function TreeExperience({ tree, initialGifts, isHome, welcome = false, si
             transition={{ duration: 1.6, ease, delay: 0.1 }}
           >
             <div className="parallax h-full w-full" data-depth="-4">
-              <TreeScene decor={decor} gifts={gifts} newGiftId={newGiftId} onOpen={setOpening} />
+              <TreeScene decor={decor} gifts={gifts} newGiftId={newGiftId} onOpen={tryOpen} />
             </div>
           </motion.div>
 
@@ -188,6 +219,11 @@ export function TreeExperience({ tree, initialGifts, isHome, welcome = false, si
                 <span className="font-semibold">{count === 1 ? "gift" : "gifts"} under the tree</span>
                 <span className="ml-1 text-ink-mute transition group-hover:translate-y-0.5">↓</span>
               </a>
+              {isPrivate && (
+                <p className="mt-2 text-[13px] text-ink-mute">
+                  {ownerKey ? "Only you can open these gifts." : "The gifts stay wrapped until the tree's owner opens them."}
+                </p>
+              )}
               <div className="mt-4">
                 <Countdown />
               </div>
@@ -235,7 +271,7 @@ export function TreeExperience({ tree, initialGifts, isHome, welcome = false, si
                 : "Nothing here yet — every tree starts with a single gift."}
             </p>
           </motion.div>
-          <GiftList gifts={gifts} newGiftId={newGiftId} onOpen={setOpening} onLeaveGift={openLeave} />
+          <GiftList gifts={gifts} newGiftId={newGiftId} onOpen={tryOpen} onLeaveGift={openLeave} />
         </section>
 
         {/* ── closing ── */}
@@ -288,7 +324,7 @@ export function TreeExperience({ tree, initialGifts, isHome, welcome = false, si
         onClose={() => setLeaveOpen(false)}
         onCreated={onCreated}
       />
-      <OpenGiftModal gift={opening} treeId={tree.id} onClose={() => setOpening(null)} onLeaveGift={openLeave} />
+      <OpenGiftModal gift={opening} treeId={tree.id} ownerKey={ownerKey} onClose={() => setOpening(null)} onLeaveGift={openLeave} />
       <ShareModal
         open={shareOpen}
         onClose={() => setShareOpen(false)}
@@ -296,6 +332,7 @@ export function TreeExperience({ tree, initialGifts, isHome, welcome = false, si
         treeName={tree.name}
         welcome={welcome}
         onCopied={() => showToast("Link copied — send it to someone you love")}
+        ownerLink={privateLink}
       />
       <CreateTreeModal open={createOpen} onClose={() => setCreateOpen(false)} />
       <Toast message={toast} />

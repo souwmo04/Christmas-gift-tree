@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { memo } from "react";
+import { LIGHTS, STARS, type TreeDecor } from "@/lib/tree-decor";
 import { BAUBLES, GARLANDS, SCENE_H, SCENE_W, SPARKLES, STAR, type Bulb } from "./tree-geometry";
 
 /**
@@ -39,14 +40,16 @@ const GLOW_GROUPS = (() => {
 
 const timing = (dur: number, delay: number) => ({ "--dur": `${dur}s`, "--delay": `${delay}s` }) as CSSProperties;
 
-export const TreeLights = memo(function TreeLights() {
+export const TreeLights = memo(function TreeLights({ decor, p }: { decor: TreeDecor; p: string }) {
+  const colors = LIGHTS[decor.lights].colors;
+  const glow = STARS[decor.star].glow;
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0">
       {/* star glow */}
       <div
         className="fx-star absolute rounded-full"
         style={box(STAR.x, STAR.y, STAR.r * 4.6, STAR.r * 4.6, {
-          background: "radial-gradient(closest-side, rgba(255,217,138,0.75), rgba(255,217,138,0.25) 40%, rgba(255,217,138,0) 100%)",
+          background: `radial-gradient(closest-side, rgba(${glow},0.75), rgba(${glow},0.25) 40%, rgba(${glow},0) 100%)`,
         })}
       />
 
@@ -57,13 +60,14 @@ export const TreeLights = memo(function TreeLights() {
         <div key={gi} className="fx-twinkle absolute inset-0" style={timing(GROUP_TIMING[gi][0], GROUP_TIMING[gi][1])}>
           {group.map((b, k) => {
             const d = b.r * 6.4;
+            const c = colors[b.ci];
             return (
               <div
                 key={k}
                 className="absolute rounded-full"
                 style={{
                   ...box(b.x, b.y, d, d),
-                  background: `radial-gradient(closest-side, rgba(255,255,255,0.95) 0 9%, ${b.color} 17%, ${b.color}73 32%, ${b.color}00 100%)`,
+                  background: `radial-gradient(closest-side, rgba(255,255,255,0.95) 0 9%, ${c} 17%, ${c}73 32%, ${c}00 100%)`,
                 }}
               />
             );
@@ -85,7 +89,7 @@ export const TreeLights = memo(function TreeLights() {
           >
             <line x1="0" y1="0" x2="0" y2={o.len} stroke="#b98d3c" strokeWidth="1.1" />
             <rect x={-o.r * 0.32} y={o.len - 1} width={o.r * 0.64} height={o.r * 0.42} rx="1" fill="#d8ae55" />
-            <circle cx="0" cy={cy} r={o.r} fill={`url(#tr-b-${o.color})`} />
+            <circle cx="0" cy={cy} r={o.r} fill={`url(#${p}-b${o.ci})`} />
             <ellipse
               cx={-o.r * 0.34}
               cy={cy - o.r * 0.36}

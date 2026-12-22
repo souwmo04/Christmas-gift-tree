@@ -118,14 +118,13 @@ export const TIERS = q(buildTiers());
 
 /* ── String lights ─────────────────────────────────────────── */
 
-export const BULB_COLORS = ["#e8463c", "#f4b640", "#3f8fd6", "#ef7fa6", "#fff1cf", "#45b37b"] as const;
-
 export interface Bulb {
   x: number;
   y: number;
   r: number;
   rot: number;
-  color: string;
+  /** index into the chosen lights palette (6 colours) */
+  ci: number;
   dur: number;
   delay: number;
 }
@@ -166,7 +165,7 @@ function buildGarlands(): Garland[] {
         y: y + 3.5 * fore,
         r: 4.2 * fore,
         rot: (90 - d) * 0.35 + rand(-12, 12),
-        color: BULB_COLORS[colorIdx++ % BULB_COLORS.length],
+        ci: colorIdx++ % 6,
         dur: rand(2.2, 4.6),
         delay: -rand(0, 4),
       });
@@ -180,8 +179,8 @@ export const GARLANDS = q(buildGarlands());
 
 /* ── Baubles ───────────────────────────────────────────────── */
 
-export const BAUBLE_COLORS = ["red", "gold", "ivory", "navy", "blush", "red", "gold"] as const;
-export type BaubleColor = (typeof BAUBLE_COLORS)[number];
+/** order the 5 ornament colours are hung in */
+const BAUBLE_ORDER = [0, 1, 2, 3, 4, 0, 1];
 
 export interface Bauble {
   tier: number;
@@ -189,7 +188,8 @@ export interface Bauble {
   hy: number;
   len: number;
   r: number;
-  color: BaubleColor;
+  /** index into the chosen ornament palette (5 colours) */
+  ci: number;
   dur: number;
   delay: number;
 }
@@ -216,7 +216,7 @@ function buildBaubles(): Bauble[] {
         hy: tier.yBot + tier.ry * Math.sin(a) + 2,
         len: rand(7, 16),
         r: (i === 0 ? 9 : rand(11, 15.5)) * fore,
-        color: BAUBLE_COLORS[c++ % BAUBLE_COLORS.length],
+        ci: BAUBLE_ORDER[c++ % BAUBLE_ORDER.length],
         dur: rand(4.5, 7.5),
         delay: -rand(0, 6),
       });
@@ -295,6 +295,120 @@ export const SPARKLES = q(Array.from({ length: 14 }, () => {
     delay: -rand(0, 7),
   };
 }));
+
+/* ── Snow ──────────────────────────────────────────────────── */
+
+/** A band of snow resting along each tier's scalloped rim, with soft lumps on top. */
+function buildSnowCaps() {
+  return TIERS.map((t) => {
+    const n = Math.max(5, Math.round(t.hw / 19));
+    const bump = 7 + t.hw * 0.022;
+    // outer edge: exactly the rim
+    let d = `M${f(CX - t.hw)} ${f(t.yBot)}` + scallopArc(CX, t.yBot, t.hw, t.ry, 180, 0, n, bump);
+    // inner edge: back along a slightly smaller, higher ellipse, lumpy
+    const m = n * 3;
+    for (let k = 0; k <= m; k++) {
+      const deg = (k / m) * 180;
+      const a = deg * RAD;
+      const fore = Math.max(0, Math.sin(a));
+      const thick = (4 + t.hw * 0.035) * (0.45 + 0.75 * fore) + rand(-1.2, 1.6);
+      const x = CX + (t.hw - 3) * Math.cos(a);
+      const y = t.yBot + t.ry * Math.sin(a) - thick;
+      if (k === 0) d += ` L${f(x)} ${f(y)}`;
+      else {
+        const pa = ((k - 0.5) / m) * Math.PI;
+        const cx2 = CX + (t.hw - 3) * Math.cos(pa);
+        const cy2 = t.yBot + t.ry * Math.sin(pa) - thick - rand(2, 4.5);
+        d += ` Q${f(cx2)} ${f(cy2)} ${f(x)} ${f(y)}`;
+      }
+    }
+    d += " Z";
+    // a few drips hanging off the front of the rim
+    const drips: { x: number; y: number; r: number }[] = [];
+    for (let k = 0; k < Math.round(n * 0.6); k++) {
+      const a = rand(30, 150) * RAD;
+      drips.push({ x: CX + t.hw * Math.cos(a), y: t.yBot + t.ry * Math.sin(a) + rand(4, 8), r: rand(2.2, 3.6) });
+    }
+    return { i: t.i, d, drips };
+  });
+}
+
+export const SNOW_CAPS = q(buildSnowCaps());
+
+/** Frost speckles scattered over the boughs (clipped to each tier when drawn). */
+export const FLOCK = q(
+  TIERS.flatMap((t) =>
+    Array.from({ length: Math.round(6 + t.hw / 14) }, () => {
+      const fy = rand(0.25, 0.95);
+      const y = t.yTop + (t.yBot - t.yTop) * fy;
+      const w = (t.hwTop + (t.hw - t.hwTop) * Math.pow(fy, 0.8)) * 0.92;
+      return { tier: t.i, x: CX + rand(-w, w), y, r: rand(1, 2.6), o: rand(0.45, 0.9) };
+    }),
+  ),
+);
+
+/** A snowy floor under the tree skirt: a soft drift with a lumpy edge and a few mounds. */
+function buildSnowGround() {
+  const cx = CX;
+  const cy = 838;
+  const rx = 396;
+  const ry = 112;
+  const n = 30;
+  let d = "";
+  for (let k = 0; k <= n; k++) {
+    const a = (k / n) * Math.PI * 2;
+    const wob = rand(-5, 6);
+    const x = cx + (rx + wob) * Math.cos(a);
+    const y = cy + (ry + wob * 0.4) * Math.sin(a);
+    if (k === 0) d = `M${f(x)} ${f(y)}`;
+    else {
+      const am = ((k - 0.5) / n) * Math.PI * 2;
+      d += ` Q${f(cx + (rx + 14) * Math.cos(am))} ${f(cy + (ry + 7) * Math.sin(am))} ${f(x)} ${f(y)}`;
+    }
+  }
+  d += " Z";
+  const mounds = [
+    { x: 92, y: 846, rx: 64, ry: 20 },
+    { x: 708, y: 850, rx: 70, ry: 22 },
+    { x: 400, y: 930, rx: 120, ry: 18 },
+    { x: 214, y: 925, rx: 70, ry: 14 },
+    { x: 590, y: 927, rx: 76, ry: 15 },
+  ];
+  return { cx, cy, rx, ry, path: d, mounds };
+}
+
+export const SNOW_GROUND = q(buildSnowGround());
+
+/* ── Gold bead swags ───────────────────────────────────────── */
+
+/** Little gold beads draped in swags across the front of alternate tiers. */
+function buildBeads() {
+  const out: { x: number; y: number; r: number }[][] = [];
+  for (const i of [2, 4, 6]) {
+    const t = TIERS[i];
+    const above = TIERS[i - 1];
+    const y0 = above.yBot + above.ry + (t.yBot - above.yBot) * 0.62;
+    const hw = (t.hwTop + (t.hw - t.hwTop) * 0.82) * 0.94;
+    const swags = 3;
+    const beads: { x: number; y: number; r: number }[] = [];
+    for (let s2 = 0; s2 < swags; s2++) {
+      const a0 = 160 - (s2 * 140) / swags;
+      const a1 = 160 - ((s2 + 1) * 140) / swags;
+      const steps = 14;
+      for (let k = 0; k <= steps; k++) {
+        const u = k / steps;
+        const a = (a0 + (a1 - a0) * u) * RAD;
+        const sag = Math.sin(u * Math.PI) * (10 + t.hw * 0.05);
+        const fore = 0.6 + 0.4 * Math.sin(a);
+        beads.push({ x: CX + hw * Math.cos(a), y: y0 + t.ry * 0.9 * Math.sin(a) + sag, r: 2.1 * fore });
+      }
+    }
+    out.push(beads);
+  }
+  return out;
+}
+
+export const BEADS = q(buildBeads());
 
 /* ── Gift slots (bottom-centre of each gift) ───────────────── */
 

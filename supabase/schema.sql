@@ -27,6 +27,9 @@ create table if not exists public.trees (
   created_at  timestamptz not null default now()
 );
 
+-- How the tree is decorated (see src/lib/tree-decor.ts); null = defaults.
+alter table public.trees add column if not exists decor jsonb;
+
 -- ── Gifts ───────────────────────────────────────────────────────
 create table if not exists public.gifts (
   id           uuid primary key default gen_random_uuid(),

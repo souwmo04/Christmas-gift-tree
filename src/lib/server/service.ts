@@ -1,4 +1,5 @@
 import "server-only";
+import type { TreeDecor } from "@/lib/tree-decor";
 import { createHash, randomBytes } from "node:crypto";
 import { HOME_TREE_ID, HOME_TREE_NAME, MAX_GIFTS_PER_TREE } from "../config";
 import type { TreeWithGifts } from "../types";
@@ -44,10 +45,10 @@ export function newTreeId(length = 10): string {
   return id;
 }
 
-export async function createTree(name: string) {
+export async function createTree(name: string, decor?: TreeDecor) {
   const store = getStore();
   for (let attempt = 0; attempt < 5; attempt++) {
-    const tree = await store.createTree({ id: newTreeId(), name });
+    const tree = await store.createTree({ id: newTreeId(), name, decor });
     if (tree) return tree;
   }
   throw new Error("Could not allocate a tree id");

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { decorSchema } from "./tree-decor";
 import { LIMITS } from "./config";
 import { PATTERN_KEYS, RIBBON_KEYS, SHAPE_KEYS, WRAP_KEYS } from "./gift-styles";
 
@@ -76,6 +77,7 @@ export const treeInputSchema = z.object({
   ownerName: text(LIMITS.treeOwner, "Your name").refine((v) => countLinks(v) === 0, {
     message: "Please leave links out of your name.",
   }),
+  decor: decorSchema.optional(),
   website: z.string().optional(),
   elapsedMs: z.number().optional(),
 });

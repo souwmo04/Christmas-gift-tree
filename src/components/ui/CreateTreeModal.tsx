@@ -1,9 +1,46 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { StaticTree } from "@/components/scene/TreeScene";
+import { TreeLights } from "@/components/scene/TreeLights";
 import { LIMITS } from "@/lib/config";
+import {
+  DEFAULT_DECOR,
+  LIGHTS,
+  ORNAMENTS,
+  SKIRTS,
+  STARS,
+  TREE_COLORS,
+  decorKey,
+  type OrnamentsKey,
+  type TreeDecor,
+} from "@/lib/tree-decor";
 import { CloseButton, Modal } from "./Modal";
+
+type Tab = "tree" | "lights" | "ornaments" | "star" | "skirt";
+const TABS: { key: Tab; label: string }[] = [
+  { key: "tree", label: "Tree" },
+  { key: "lights", label: "Lights" },
+  { key: "ornaments", label: "Ornaments" },
+  { key: "star", label: "Star" },
+  { key: "skirt", label: "Skirt" },
+];
+
+const pick = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)];
+const randomDecor = (): TreeDecor => ({
+  tree: pick(Object.keys(TREE_COLORS) as TreeDecor["tree"][]),
+  lights: pick(Object.keys(LIGHTS) as TreeDecor["lights"][]),
+  ornaments: pick(Object.keys(ORNAMENTS) as OrnamentsKey[]),
+  star: pick(Object.keys(STARS) as TreeDecor["star"][]),
+  skirt: pick(Object.keys(SKIRTS) as TreeDecor["skirt"][]),
+  snow: Math.random() < 0.7,
+});
+
+/** Swatch backgrounds for each option. */
+const conic = (colors: readonly string[]) =>
+  `conic-gradient(${colors.map((c, i) => `${c} ${(i / colors.length) * 100}% ${((i + 1) / colors.length) * 100}%`).join(", ")})`;
 
 export function CreateTreeModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
@@ -11,17 +48,36 @@ export function CreateTreeModal({ open, onClose }: { open: boolean; onClose: () 
   const [website, setWebsite] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [decor, setDecor] = useState<TreeDecor>(DEFAULT_DECOR);
+  const [step, setStep] = useState<"decorate" | "name">("decorate");
+  const [tab, setTab] = useState<Tab>("tree");
   const openedAt = useRef(0);
+  const nameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (open) {
-      openedAt.current = Date.now();
-      setError(null); // eslint-disable-line react-hooks/set-state-in-effect -- reset on open
-    }
+    if (!open) return;
+    openedAt.current = Date.now();
+    /* eslint-disable react-hooks/set-state-in-effect -- reset on open */
+    setError(null);
+    setStep("decorate");
+    setTab("tree");
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, [open]);
+
+  useEffect(() => {
+    if (step !== "name") return;
+    const t = setTimeout(() => nameRef.current?.focus({ preventScroll: true }), 80);
+    return () => clearTimeout(t);
+  }, [step]);
+
+  const set = <K extends keyof TreeDecor>(k: K, v: TreeDecor[K]) => setDecor((d) => ({ ...d, [k]: v }));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (step === "decorate") {
+      setStep("name");
+      return;
+    }
     if (busy) return;
     if (!name.trim()) {
       setError("Please tell us your name.");
@@ -33,7 +89,7 @@ export function CreateTreeModal({ open, onClose }: { open: boolean; onClose: () 
       const res = await fetch("/api/trees", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ownerName: name, website, elapsedMs: Date.now() - openedAt.current }),
+        body: JSON.stringify({ ownerName: name, decor, website, elapsedMs: Date.now() - openedAt.current }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -48,55 +104,185 @@ export function CreateTreeModal({ open, onClose }: { open: boolean; onClose: () 
     }
   }
 
+  const p = `pv-${decorKey(decor)}`;
+
   return (
-    <Modal open={open} onClose={onClose} label="Plant your own tree" className="max-w-md">
-      <form onSubmit={submit} noValidate className="relative overflow-hidden p-6 sm:p-8">
-        <div className="relative flex items-start justify-between gap-4">
+    <Modal open={open} onClose={onClose} label="Plant your own tree" className="max-w-[520px]">
+      <form onSubmit={submit} noValidate className="relative p-6 sm:p-8">
+        <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-[12px] uppercase tracking-[0.2em] text-ink-mute">Your own little magic</p>
+            <p className="text-[12px] uppercase tracking-[0.2em] text-ink-mute">Step {step === "decorate" ? 1 : 2} of 2 · your own little magic</p>
             <h2 className="mt-1.5 font-display text-[2.1rem] font-light leading-tight">
-              Plant your own <span className="italic">tree</span>
+              {step === "decorate" ? (
+                <>
+                  Decorate your <span className="italic">tree</span>
+                </>
+              ) : (
+                <>
+                  Give it a <span className="italic">name</span>
+                </>
+              )}
             </h2>
           </div>
           <CloseButton onClick={onClose} />
         </div>
-        <p className="relative mt-3 text-[15px] leading-relaxed text-ink-soft">
-          You&apos;ll get a tree with its own link. Share it, and the people you love can leave gifts beneath it.
-        </p>
-        <label className="relative mt-6 block">
-          <span className="block text-[12px] uppercase tracking-[0.16em] text-ink-mute">Your name</span>
-          <input
-            data-autofocus
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={LIMITS.treeOwner}
-            placeholder="e.g. Maya"
-            autoComplete="given-name"
-            className="field"
-            aria-invalid={!!error}
-          />
-          {name.trim() && (
-            <span className="mt-2 block text-xs text-ink-mute">
-              It will be called <em className="font-display text-sm text-ink">{name.trim()}&apos;s Christmas Tree</em>
-            </span>
+
+        {/* live preview, kept across both steps */}
+        <div className="relative mt-5 flex items-center justify-center overflow-hidden rounded-3xl bg-[radial-gradient(circle_at_50%_35%,#ffffff,#ece6da)]">
+          <div className={`relative aspect-[800/960] transition-[height] duration-500 ${step === "decorate" ? "h-64 sm:h-72" : "h-40"}`}>
+            <StaticTree decor={decor} p={p} />
+            <TreeLights decor={decor} p={p} />
+          </div>
+          {step === "decorate" && (
+            <button
+              type="button"
+              onClick={() => setDecor(randomDecor())}
+              className="absolute right-3 top-3 rounded-full bg-white/85 px-3 py-1.5 text-xs text-ink shadow-sm ring-1 ring-ink/5 transition hover:bg-white"
+            >
+              Surprise me
+            </button>
           )}
-        </label>
-        <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
-          <input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
         </div>
-        {error && (
-          <p role="alert" className="relative mt-3 text-sm text-berry">
-            {error}
-          </p>
-        )}
-        <button
-          type="submit"
-          disabled={busy}
-          className="btn-ink relative mt-7 w-full rounded-full px-6 py-4 text-[15px] font-medium"
-        >
-          {busy ? "Planting…" : "Plant my tree"}
-        </button>
+
+        <AnimatePresence mode="wait" initial={false}>
+          {step === "decorate" ? (
+            <motion.div
+              key="decorate"
+              initial={{ opacity: 0, x: -16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -16 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div className="mt-5 flex items-end justify-between gap-3 border-b border-ink/10">
+                <div role="tablist" aria-label="Decorate your tree" className="rail flex gap-4 overflow-x-auto">
+                  {TABS.map((t) => (
+                    <button
+                      key={t.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === t.key}
+                      onClick={() => setTab(t.key)}
+                      className={`relative -mb-px shrink-0 pb-2.5 text-sm transition ${tab === t.key ? "text-ink" : "text-ink-mute hover:text-ink-soft"}`}
+                    >
+                      {t.label}
+                      {tab === t.key && <motion.span layoutId="decor-tab" className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-ink" />}
+                    </button>
+                  ))}
+                </div>
+                <label className="mb-2 flex shrink-0 cursor-pointer items-center gap-2 text-sm text-ink-soft">
+                  Snow
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={decor.snow}
+                    onChange={(e) => set("snow", e.target.checked)}
+                    className="peer sr-only"
+                  />
+                  <span
+                    aria-hidden
+                    className="relative h-5 w-9 rounded-full bg-ink/15 transition peer-checked:bg-fir peer-focus-visible:ring-2 peer-focus-visible:ring-ink after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-4"
+                  />
+                </label>
+              </div>
+
+              <div role="tabpanel" className="rail -mx-6 mt-4 flex min-h-[76px] items-start gap-2.5 overflow-x-auto px-6 pb-1 sm:-mx-8 sm:px-8">
+                {tab === "tree" &&
+                  (Object.keys(TREE_COLORS) as TreeDecor["tree"][]).map((k) => (
+                    <Swatch key={k} label={TREE_COLORS[k].label} active={decor.tree === k} onClick={() => set("tree", k)}
+                      bg={`linear-gradient(90deg, ${TREE_COLORS[k].body.join(", ")})`} />
+                  ))}
+                {tab === "lights" &&
+                  (Object.keys(LIGHTS) as TreeDecor["lights"][]).map((k) => (
+                    <Swatch key={k} label={LIGHTS[k].label} active={decor.lights === k} onClick={() => set("lights", k)} bg={conic(LIGHTS[k].colors)} />
+                  ))}
+                {tab === "ornaments" &&
+                  (Object.keys(ORNAMENTS) as OrnamentsKey[]).map((k) => (
+                    <Swatch key={k} label={ORNAMENTS[k].label} active={decor.ornaments === k} onClick={() => set("ornaments", k)}
+                      bg={conic(ORNAMENTS[k].colors.map((c) => c[1]))} />
+                  ))}
+                {tab === "star" &&
+                  (Object.keys(STARS) as TreeDecor["star"][]).map((k) => (
+                    <Swatch key={k} label={STARS[k].label} active={decor.star === k} onClick={() => set("star", k)}
+                      bg={`linear-gradient(135deg, ${STARS[k].light[0]}, ${STARS[k].light[1]} 50%, ${STARS[k].dark[1]})`} />
+                  ))}
+                {tab === "skirt" &&
+                  (Object.keys(SKIRTS) as TreeDecor["skirt"][]).map((k) => (
+                    <Swatch key={k} label={SKIRTS[k].label} active={decor.skirt === k} onClick={() => set("skirt", k)}
+                      bg={`radial-gradient(circle at 40% 35%, ${SKIRTS[k].colors.join(", ")})`} />
+                  ))}
+              </div>
+
+              <button type="submit" className="btn-ink mt-6 flex w-full items-center justify-center gap-2 rounded-full px-6 py-4 text-[15px] font-medium">
+                Next: name your tree <span aria-hidden>→</span>
+              </button>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="name"
+              initial={{ opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 16 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <p className="mt-5 text-[15px] leading-relaxed text-ink-soft">
+                You&apos;ll get a tree with its own link. Share it, and the people you love can leave gifts beneath it.
+              </p>
+              <label className="mt-5 block">
+                <span className="block text-[12px] uppercase tracking-[0.16em] text-ink-mute">Your name</span>
+                <input
+                  ref={nameRef}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={LIMITS.treeOwner}
+                  placeholder="e.g. Maya"
+                  autoComplete="given-name"
+                  className="field"
+                  aria-invalid={!!error}
+                />
+                {name.trim() && (
+                  <span className="mt-2 block text-xs text-ink-mute">
+                    It will be called <em className="font-display text-sm text-ink">{name.trim()}&apos;s Christmas Tree</em>
+                  </span>
+                )}
+              </label>
+              <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
+                <input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+              </div>
+              {error && (
+                <p role="alert" className="mt-3 text-sm text-berry">
+                  {error}
+                </p>
+              )}
+              <div className="mt-7 flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setStep("decorate")}
+                  className="shrink-0 rounded-full px-2 py-2 text-sm text-ink-soft transition hover:text-ink"
+                >
+                  ← Back
+                </button>
+                <button type="submit" disabled={busy} className="btn-ink flex-1 rounded-full px-6 py-4 text-[15px] font-medium">
+                  {busy ? "Planting…" : "Plant my tree"}
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </form>
     </Modal>
+  );
+}
+
+function Swatch({ label, bg, active, onClick }: { label: string; bg: string; active: boolean; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={active} title={label} className="group flex w-[68px] shrink-0 flex-col items-center gap-1.5">
+      <span
+        className={`block h-11 w-11 rounded-full transition duration-300 ${
+          active ? "ring-2 ring-ink ring-offset-2 ring-offset-paper-50" : "ring-1 ring-ink/10 group-hover:scale-105"
+        }`}
+        style={{ background: bg }}
+      />
+      <span className={`w-full truncate text-center text-[11px] ${active ? "text-ink" : "text-ink-mute"}`}>{label}</span>
+    </button>
   );
 }

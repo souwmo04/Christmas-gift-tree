@@ -1,9 +1,12 @@
 import type { PatternKey, RibbonKey, ShapeKey, WrapKey } from "./gift-styles";
+import type { TreeDecor } from "./tree-decor";
 
 export interface Tree {
   id: string;
   name: string;
   createdAt: string;
+  /** missing on trees planted before decorations existed: use resolveDecor() */
+  decor?: TreeDecor;
 }
 
 /** What everyone sees under the tree — no sender or message until opened. */

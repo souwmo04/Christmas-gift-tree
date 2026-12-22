@@ -1,4 +1,5 @@
 import "server-only";
+import type { TreeDecor } from "@/lib/tree-decor";
 import type { GiftDetail, GiftSummary, Tree } from "../types";
 import type { GiftInput } from "../validation";
 import { createFileStore } from "./file-store";
@@ -11,7 +12,7 @@ export interface GiftStore {
   readonly kind: "supabase" | "netlify-blobs" | "file";
   getTree(id: string): Promise<Tree | null>;
   /** Inserts the tree; returns null if the id is already taken. */
-  createTree(tree: { id: string; name: string }): Promise<Tree | null>;
+  createTree(tree: { id: string; name: string; decor?: TreeDecor }): Promise<Tree | null>;
   listGifts(treeId: string, limit: number): Promise<GiftSummary[]>;
   countGifts(treeId: string): Promise<number>;
   getGift(treeId: string, giftId: string): Promise<GiftDetail | null>;

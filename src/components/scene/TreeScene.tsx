@@ -3,12 +3,14 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { memo, useMemo } from "react";
 import { GiftArt } from "@/components/gift/GiftArt";
+import { decorKey, type TreeDecor } from "@/lib/tree-decor";
 import type { GiftSummary } from "@/lib/types";
 import { ChristmasTree, Ground, TreeBackdrop, TreeDefs } from "./ChristmasTree";
 import { TreeLights } from "./TreeLights";
 import { GIFT_SLOTS, SCENE_H, SCENE_W } from "./tree-geometry";
 
 interface Props {
+  decor: TreeDecor;
   gifts: GiftSummary[];
   newGiftId: string | null;
   onOpen: (gift: GiftSummary) => void;
@@ -17,19 +19,20 @@ interface Props {
 const VIEWBOX = `0 0 ${SCENE_W} ${SCENE_H}`;
 
 /** The tree itself: a still picture, painted once and never touched again. */
-const StaticTree = memo(function StaticTree() {
+export const StaticTree = memo(function StaticTree({ decor, p }: { decor: TreeDecor; p: string }) {
   return (
     <svg viewBox={VIEWBOX} className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
-      <TreeDefs />
-      <TreeBackdrop />
-      <Ground />
-      <ChristmasTree />
+      <TreeDefs decor={decor} p={p} />
+      <TreeBackdrop p={p} />
+      <Ground decor={decor} p={p} />
+      <ChristmasTree decor={decor} p={p} />
     </svg>
   );
 });
 
-export function TreeScene({ gifts, newGiftId, onOpen }: Props) {
+export function TreeScene({ decor, gifts, newGiftId, onOpen }: Props) {
   const reduce = useReducedMotion();
+  const p = `tr-${decorKey(decor)}`;
 
   // Gift n (in creation order) always takes slot n % 16, so positions stay stable;
   // only the most recent 16 are shown under the tree (all are listed below).
@@ -47,8 +50,8 @@ export function TreeScene({ gifts, newGiftId, onOpen }: Props) {
       role="img"
       aria-label={`A Christmas tree with ${gifts.length} ${gifts.length === 1 ? "gift" : "gifts"} beneath it`}
     >
-      <StaticTree />
-      <TreeLights />
+      <StaticTree decor={decor} p={p} />
+      <TreeLights decor={decor} p={p} />
       {/* gifts get their own layer, so hovering one never repaints the tree */}
       <svg viewBox={VIEWBOX} className="absolute inset-0 h-full w-full overflow-visible [will-change:transform]" style={{ pointerEvents: "none" }}>
 

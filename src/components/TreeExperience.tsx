@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Atmosphere } from "@/components/atmosphere/Atmosphere";
 import { GiftList } from "@/components/gift/GiftList";
 import { LeaveGiftModal } from "@/components/gift/LeaveGiftModal";
@@ -13,6 +13,7 @@ import { Countdown } from "@/components/ui/Countdown";
 import { CreateTreeModal } from "@/components/ui/CreateTreeModal";
 import { ShareModal } from "@/components/ui/ShareModal";
 import { Toast } from "@/components/ui/Toast";
+import { resolveDecor } from "@/lib/tree-decor";
 import type { GiftSummary, Tree } from "@/lib/types";
 
 interface Props {
@@ -38,6 +39,7 @@ export function TreeExperience({ tree, initialGifts, isHome, welcome = false, si
   const [scrolled, setScrolled] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const scenePath = `/tree/${tree.id}`;
+  const decor = useMemo(() => resolveDecor(tree.decor), [tree.decor]);
 
   const showToast = useCallback((msg: string) => {
     clearTimeout(toastTimer.current);
@@ -139,7 +141,7 @@ export function TreeExperience({ tree, initialGifts, isHome, welcome = false, si
             transition={{ duration: 1.6, ease, delay: 0.1 }}
           >
             <div className="parallax h-full w-full" data-depth="-4">
-              <TreeScene gifts={gifts} newGiftId={newGiftId} onOpen={setOpening} />
+              <TreeScene decor={decor} gifts={gifts} newGiftId={newGiftId} onOpen={setOpening} />
             </div>
           </motion.div>
 

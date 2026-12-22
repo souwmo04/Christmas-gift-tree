@@ -89,8 +89,8 @@ export function createNetlifyBlobsStore(): GiftStore {
       return ((await blobs.get(`trees/${id}`, { type: "json" })) as Tree | null) ?? null;
     },
 
-    async createTree({ id, name }) {
-      const tree: Tree = { id, name, createdAt: new Date().toISOString() };
+    async createTree({ id, name, decor }) {
+      const tree: Tree = { id, name, createdAt: new Date().toISOString(), ...(decor ? { decor } : {}) };
       const { modified } = await blobs.setJSON(`trees/${id}`, tree, { onlyIfNew: true });
       return modified ? tree : null;
     },

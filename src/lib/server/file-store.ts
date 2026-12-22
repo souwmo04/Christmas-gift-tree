@@ -67,10 +67,10 @@ export function createFileStore(): GiftStore {
       return (await read()).trees[id] ?? null;
     },
 
-    createTree({ id, name }) {
+    createTree({ id, name, decor }) {
       return mutate((data) => {
         if (data.trees[id]) return null;
-        const tree: Tree = { id, name, createdAt: new Date().toISOString() };
+        const tree: Tree = { id, name, createdAt: new Date().toISOString(), ...(decor ? { decor } : {}) };
         data.trees[id] = tree;
         return tree;
       });

@@ -12,9 +12,18 @@ Framer Motion · Supabase (Postgres) · deployable on Vercel.
 ## ✨ Features
 
 - **A hand-built tree**: a procedural SVG with seven scalloped, pleated fir
-  tiers, spiralling string lights in six colours, glossy swaying baubles, a
-  faceted gold star and a velvet tree skirt with a pom-pom trim. It is generated
-  with a seeded RNG (and rounded), so it is identical on the server and the client.
+  tiers, spiralling string lights, glossy swaying baubles, gold bead swags, a
+  faceted star, a tree skirt with a pom-pom trim, and snow on the boughs and
+  the ground. It is generated with a seeded RNG (and rounded), so it is
+  identical on the server and the client. The tree is a still picture; every
+  moving part (twinkling glows, swaying baubles, sparkles, star glow) is a small
+  compositor-only layer on top, so the page stays smooth.
+- **Decorate your own tree**: when planting a tree you choose the tree colour
+  (evergreen, blue spruce, deep pine, frosted), lights (rainbow, warm white,
+  gold, icy blue, candy cane), ornaments (classic, gilded, frost, berry, jewel),
+  the star (gold, silver, rose gold), the skirt (red velvet, forest, ivory knit,
+  midnight) and whether it snows, with a live preview. The decorations are
+  saved with the tree and shown on its share image.
 - **A calm, editorial look**: warm paper tones, Fraunces and Geist type, fine
   grain, a soft light pool, gentle snowfall on one optimised canvas, pointer
   parallax. It pauses when the tab is hidden and respects `prefers-reduced-motion`.
@@ -71,9 +80,11 @@ production and for sharing with friends, connect Supabase as described below.
    it to finish provisioning.
 2. Open **SQL Editor → New query**, paste the contents of
    [`supabase/schema.sql`](supabase/schema.sql) and click **Run**. The script is
-   safe to run more than once.
+   safe to run more than once, and re-running it upgrades an older database
+   (new gift options, the tree `decor` column).
    It creates:
-   - `trees` with an id (the share-URL slug), a name and a creation time
+   - `trees` with an id (the share-URL slug), a name, a creation time and its
+     decorations
    - `gifts` with the sender, an optional title, the message, the look (wrap,
      ribbon, pattern, shape) and a creation time
    - `rate_events`, which holds hashed visitor keys for rate limiting

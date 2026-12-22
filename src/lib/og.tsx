@@ -1,21 +1,29 @@
 import { ImageResponse } from "next/og";
-import { BAUBLES, GARLANDS, SKIRT_SHAPE, TIERS, starFacets } from "@/components/scene/tree-geometry";
+import { BAUBLES, GARLANDS, SKIRT_SHAPE, SNOW_CAPS, SNOW_GROUND, TIERS, starFacets } from "@/components/scene/tree-geometry";
+import { DEFAULT_DECOR, LIGHTS, ORNAMENTS, SKIRTS, STARS, TREE_COLORS, type TreeDecor } from "@/lib/tree-decor";
 
 export const OG_SIZE = { width: 1200, height: 630 };
-
-const BAUBLE_FILL: Record<string, string> = {
-  red: "#cf3b31",
-  gold: "#dca543",
-  ivory: "#efe7d8",
-  navy: "#2d4b88",
-  blush: "#e9a3a1",
-};
 
 const { outline: STAR } = starFacets();
 
 /** Social preview card: the same tree as the site, on warm paper (rendered by next/og). */
-export function renderOgImage({ eyebrow, title, subtitle }: { eyebrow: string; title: string; subtitle: string }) {
+export function renderOgImage({
+  eyebrow,
+  title,
+  subtitle,
+  decor = DEFAULT_DECOR,
+}: {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  decor?: TreeDecor;
+}) {
   const tiers = [...TIERS].reverse();
+  const green = TREE_COLORS[decor.tree].body[1];
+  const ornaments = ORNAMENTS[decor.ornaments].colors;
+  const light = LIGHTS[decor.lights].colors[1];
+  const star = STARS[decor.star];
+  const skirt = SKIRTS[decor.skirt];
   return new ImageResponse(
     (
       <div
@@ -38,22 +46,24 @@ export function renderOgImage({ eyebrow, title, subtitle }: { eyebrow: string; t
             </radialGradient>
           </defs>
           <ellipse cx="400" cy="430" rx="420" ry="460" fill="url(#light)" />
-          <path d={SKIRT_SHAPE.path} fill="#9c2329" />
+          {decor.snow && <path d={SNOW_GROUND.path} fill="#fbfcfc" />}
+          <path d={SKIRT_SHAPE.path} fill={skirt.colors[1]} />
           {SKIRT_SHAPE.poms.map((p, i) => (
             <circle key={i} cx={p.x} cy={p.y} r={p.r} fill="#f4efe6" />
           ))}
           <rect x="376" y="720" width="48" height="80" fill="#5c3b25" />
           {tiers.map((t) => (
             <g key={t.i}>
-              <path d={t.path} fill="#226a4b" />
+              <path d={t.path} fill={green} />
               <path d={t.rim} fill="none" stroke="#123a2b" strokeWidth="6" strokeOpacity="0.35" />
-              {t.i > 0 && <path d={GARLANDS[t.i - 1].wire} fill="none" stroke="#f4b640" strokeWidth="5" strokeDasharray="2 16" strokeLinecap="round" />}
+              {decor.snow && <path d={SNOW_CAPS[t.i].d} fill="#ffffff" />}
+              {t.i > 0 && <path d={GARLANDS[t.i - 1].wire} fill="none" stroke={light} strokeWidth="5" strokeDasharray="2 16" strokeLinecap="round" />}
               {BAUBLES.filter((b) => b.tier === t.i).map((b, k) => (
-                <circle key={k} cx={b.hx} cy={b.hy + b.len + b.r * 1.18} r={b.r * 1.1} fill={BAUBLE_FILL[b.color]} />
+                <circle key={k} cx={b.hx} cy={b.hy + b.len + b.r * 1.18} r={b.r * 1.1} fill={ornaments[b.ci][1]} />
               ))}
             </g>
           ))}
-          <path d={STAR} fill="#e0a945" stroke="#b77d22" strokeWidth="4" strokeLinejoin="round" />
+          <path d={STAR} fill={star.light[1]} stroke={star.edge} strokeWidth="4" strokeLinejoin="round" />
           <rect x="290" y="790" width="96" height="84" rx="4" fill="#b5182b" />
           <rect x="331" y="790" width="14" height="84" fill="#e4b95b" />
           <rect x="420" y="800" width="110" height="74" rx="4" fill="#b98a5c" />

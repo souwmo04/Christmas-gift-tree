@@ -17,7 +17,7 @@ import {
 } from "@/lib/gift-styles";
 import type { GiftSummary } from "@/lib/types";
 import { CloseButton, Modal } from "@/components/ui/Modal";
-import { GiftIcon } from "./GiftArt";
+import { GiftIcon, PatternSwatch } from "./GiftArt";
 
 interface Props {
   open: boolean;
@@ -38,13 +38,18 @@ export function LeaveGiftModal({ open, treeId, treeName, onClose, onCreated }: P
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [step, setStep] = useState<"wrap" | "write">("wrap");
+  const [tab, setTab] = useState<Tab>("shape");
   const openedAt = useRef(0);
+  const nameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
     openedAt.current = Date.now();
     /* eslint-disable react-hooks/set-state-in-effect -- reset the form each time it opens */
     setLook(randomLook());
+    setStep("wrap");
+    setTab("shape");
     setErrors({});
     setFormError(null);
     try {
@@ -55,6 +60,12 @@ export function LeaveGiftModal({ open, treeId, treeName, onClose, onCreated }: P
     }
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [open]);
+
+  useEffect(() => {
+    if (step !== "write") return;
+    const t = setTimeout(() => nameRef.current?.focus({ preventScroll: true }), 80);
+    return () => clearTimeout(t);
+  }, [step]);
 
   const set = <K extends keyof GiftLook>(k: K, v: GiftLook[K]) => setLook((l) => ({ ...l, [k]: v }));
 
@@ -69,6 +80,10 @@ export function LeaveGiftModal({ open, treeId, treeName, onClose, onCreated }: P
 
   async function submit(ev: React.FormEvent) {
     ev.preventDefault();
+    if (step === "wrap") {
+      setStep("write");
+      return;
+    }
     if (sending || !validate()) return;
     setSending(true);
     setFormError(null);
@@ -109,174 +124,229 @@ export function LeaveGiftModal({ open, treeId, treeName, onClose, onCreated }: P
   const remaining = LIMITS.message - message.length;
 
   return (
-    <Modal open={open} onClose={onClose} label="Leave a gift" className="max-w-4xl">
-      <form onSubmit={submit} noValidate className="grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        {/* ── preview & wrapping ── */}
-        <div className="relative overflow-hidden border-b border-white/5 p-5 sm:p-7 md:border-b-0 md:border-r">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(255,206,120,0.18),transparent_60%)]" />
-          <div className="relative flex items-start justify-between md:hidden">
-            <h2 className="font-display text-3xl italic text-gold-100">Leave a gift</h2>
-            <CloseButton onClick={onClose} />
-          </div>
-
-          <div className="relative mx-auto flex h-36 w-44 items-center justify-center sm:h-52 sm:w-60">
-            <div className="light-rays pointer-events-none absolute -inset-16 opacity-50" />
-            <AnimatePresence mode="popLayout">
-              <motion.div
-                key={look.shape}
-                className="relative h-full w-full"
-                initial={{ opacity: 0, scale: 0.8, y: 10 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.85 }}
-                transition={{ type: "spring", stiffness: 220, damping: 20 }}
-              >
-                <motion.div
-                  className="h-full w-full"
-                  animate={{ y: [0, -6, 0], rotate: [0, -1.5, 0, 1.5, 0] }}
-                  transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-                >
-                  <GiftIcon look={look} glow className="h-full w-full drop-shadow-[0_10px_25px_rgba(0,0,0,0.45)]" />
-                </motion.div>
-              </motion.div>
-            </AnimatePresence>
-          </div>
-
-          <div className="relative mt-4 space-y-4">
-            <Picker label="Shape">
-              {SHAPE_KEYS.map((k) => (
-                <Chip key={k} active={look.shape === k} onClick={() => set("shape", k)} label={SHAPES[k].label}>
-                  <GiftIcon look={{ ...look, shape: k }} className="h-10 w-11" />
-                </Chip>
-              ))}
-            </Picker>
-            <Picker label="Wrapping">
-              {WRAP_KEYS.map((k) => (
-                <Swatch key={k} color={WRAPS[k].base} active={look.wrap === k} label={WRAPS[k].label} onClick={() => set("wrap", k)} />
-              ))}
-            </Picker>
-            <Picker label="Ribbon">
-              {RIBBON_KEYS.map((k) => (
-                <Swatch key={k} color={RIBBONS[k].base} active={look.ribbon === k} label={RIBBONS[k].label} onClick={() => set("ribbon", k)} />
-              ))}
-            </Picker>
-            <Picker label="Pattern">
-              {PATTERN_KEYS.map((k) => (
-                <Chip key={k} active={look.pattern === k} onClick={() => set("pattern", k)} label={PATTERNS[k].label}>
-                  <span className="px-1 text-xs">{PATTERNS[k].label}</span>
-                </Chip>
-              ))}
-            </Picker>
-            <button
-              type="button"
-              onClick={() => setLook(randomLook())}
-              className="text-xs tracking-wide text-gold-200/80 underline decoration-gold-300/40 underline-offset-4 transition hover:text-gold-100"
-            >
-              ✦ Surprise me
-            </button>
-          </div>
-        </div>
-
-        {/* ── message ── */}
-        <div className="relative p-5 sm:p-7">
-          <div className="hidden items-start justify-between md:flex">
-            <div>
-              <h2 className="font-display text-4xl italic text-gold-100">Leave a gift</h2>
-              <p className="mt-1 text-sm text-champagne/60">for {treeName}</p>
-            </div>
-            <CloseButton onClick={onClose} />
-          </div>
-
-          <div className="mt-2 space-y-4 md:mt-6">
-            <Field label="Your name" error={errors.senderName} count={`${senderName.length}/${LIMITS.name}`}>
-              <input
-                data-autofocus
-                value={senderName}
-                onChange={(e) => setSenderName(e.target.value)}
-                maxLength={LIMITS.name}
-                autoComplete="name"
-                placeholder="Who is this gift from?"
-                className="input"
-                aria-invalid={!!errors.senderName}
-              />
-            </Field>
-            <Field label="Gift title" hint="optional" error={errors.title} count={`${title.length}/${LIMITS.title}`}>
-              <input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                maxLength={LIMITS.title}
-                placeholder="A cup of cocoa, a warm hug…"
-                className="input"
-                aria-invalid={!!errors.title}
-              />
-            </Field>
-            <Field
-              label="Your message"
-              error={errors.message}
-              count={<span className={remaining < 40 ? "text-gold-300" : ""}>{remaining}</span>}
-            >
-              <textarea
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                maxLength={LIMITS.message}
-                rows={5}
-                placeholder="Write something from the heart…"
-                className="input min-h-32 resize-y leading-relaxed"
-                aria-invalid={!!errors.message}
-              />
-            </Field>
-
-            {/* honeypot: hidden from people, irresistible to bots */}
-            <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
-              <label>
-                Website
-                <input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
-              </label>
-            </div>
-
-            <AnimatePresence>
-              {formError && (
-                <motion.p
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  role="alert"
-                  className="rounded-xl bg-berry/15 px-4 py-2.5 text-sm text-[#ffc9c2] ring-1 ring-berry/40"
-                >
-                  {formError}
-                </motion.p>
-              )}
-            </AnimatePresence>
-
-            <button
-              type="submit"
-              disabled={sending}
-              className="btn-gold flex w-full items-center justify-center gap-2 rounded-full px-6 py-3.5 text-[15px] font-semibold tracking-wide"
-            >
-              {sending ? (
+    <Modal open={open} onClose={onClose} label="Leave a gift" className="max-w-[520px]">
+      <form onSubmit={submit} noValidate className="relative p-6 sm:p-8">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-[12px] uppercase tracking-[0.2em] text-ink-mute">
+              Step {step === "wrap" ? 1 : 2} of 2 · for {treeName}
+            </p>
+            <h2 className="mt-1.5 font-display text-[2.1rem] font-light leading-tight">
+              {step === "wrap" ? (
                 <>
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#2a1a05]/30 border-t-[#2a1a05]" />
-                  Wrapping your gift…
+                  Wrap your <span className="italic">gift</span>
                 </>
               ) : (
-                <>Place it under the tree ✦</>
+                <>
+                  Write a <span className="italic">note</span>
+                </>
               )}
-            </button>
-            <p className="text-center text-[11px] text-champagne/45">
-              Your name and message stay wrapped until someone opens your gift.
-            </p>
+            </h2>
           </div>
+          <CloseButton onClick={onClose} />
         </div>
+
+        <AnimatePresence mode="wait" initial={false}>
+          {step === "wrap" ? (
+            <motion.div
+              key="wrap"
+              initial={{ opacity: 0, x: -16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -16 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {/* preview */}
+              <div className="relative mt-5 flex h-52 items-center justify-center overflow-hidden rounded-3xl bg-[radial-gradient(circle_at_50%_40%,#ffffff,#ece6da)] sm:h-56">
+                <AnimatePresence mode="popLayout">
+                  <motion.div
+                    key={look.shape}
+                    className="h-40 w-48 sm:h-44 sm:w-52"
+                    initial={{ opacity: 0, scale: 0.85, y: 10 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    transition={{ type: "spring", stiffness: 240, damping: 22 }}
+                  >
+                    <motion.div
+                      className="h-full w-full"
+                      animate={{ y: [0, -5, 0] }}
+                      transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                    >
+                      <GiftIcon look={look} glow className="h-full w-full" />
+                    </motion.div>
+                  </motion.div>
+                </AnimatePresence>
+                <button
+                  type="button"
+                  onClick={() => setLook(randomLook())}
+                  className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-xs text-ink shadow-sm ring-1 ring-ink/5 transition hover:bg-white"
+                >
+                  <ShuffleGlyph /> Surprise me
+                </button>
+              </div>
+
+              {/* tabs */}
+              <div role="tablist" aria-label="Customise your gift" className="mt-5 flex gap-5 border-b border-ink/10">
+                {TABS.map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === t.key}
+                    onClick={() => setTab(t.key)}
+                    className={`relative -mb-px pb-2.5 text-sm transition ${tab === t.key ? "text-ink" : "text-ink-mute hover:text-ink-soft"}`}
+                  >
+                    {t.label}
+                    {tab === t.key && (
+                      <motion.span layoutId="gift-tab" className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-ink" />
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              <div role="tabpanel" className="rail -mx-6 mt-4 flex min-h-[84px] items-start gap-2.5 overflow-x-auto px-6 pb-1 sm:-mx-8 sm:px-8">
+                {tab === "shape" &&
+                  SHAPE_KEYS.map((k) => (
+                    <Option key={k} active={look.shape === k} label={SHAPES[k].label} onClick={() => set("shape", k)}>
+                      <GiftIcon look={{ ...look, shape: k }} className="h-12 w-14" />
+                    </Option>
+                  ))}
+                {tab === "wrap" &&
+                  WRAP_KEYS.map((k) => (
+                    <Swatch key={k} color={WRAPS[k].base} active={look.wrap === k} label={WRAPS[k].label} onClick={() => set("wrap", k)} />
+                  ))}
+                {tab === "ribbon" &&
+                  RIBBON_KEYS.map((k) => (
+                    <Swatch key={k} color={RIBBONS[k].base} active={look.ribbon === k} label={RIBBONS[k].label} onClick={() => set("ribbon", k)} />
+                  ))}
+                {tab === "pattern" &&
+                  PATTERN_KEYS.map((k) => (
+                    <Option key={k} active={look.pattern === k} label={PATTERNS[k].label} onClick={() => set("pattern", k)}>
+                      <PatternSwatch look={{ ...look, pattern: k }} className="h-full w-full" />
+                    </Option>
+                  ))}
+              </div>
+
+              <button type="submit" className="btn-ink mt-6 flex w-full items-center justify-center gap-2 rounded-full px-6 py-4 text-[15px] font-medium">
+                Next: write a note <span aria-hidden>→</span>
+              </button>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="write"
+              initial={{ opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 16 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div className="mt-6 space-y-5">
+                <Field label="From" error={errors.senderName} count={`${senderName.length}/${LIMITS.name}`}>
+                  <input
+                    ref={nameRef}
+                    value={senderName}
+                    onChange={(e) => setSenderName(e.target.value)}
+                    maxLength={LIMITS.name}
+                    autoComplete="name"
+                    placeholder="Your name"
+                    className="field"
+                    aria-invalid={!!errors.senderName}
+                  />
+                </Field>
+                <Field label="Title" hint="optional" error={errors.title} count={`${title.length}/${LIMITS.title}`}>
+                  <input
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    maxLength={LIMITS.title}
+                    placeholder="A cup of cocoa, a warm hug…"
+                    className="field"
+                    aria-invalid={!!errors.title}
+                  />
+                </Field>
+                <Field
+                  label="Message"
+                  error={errors.message}
+                  count={<span className={remaining < 40 ? "text-berry" : ""}>{remaining}</span>}
+                >
+                  <textarea
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    maxLength={LIMITS.message}
+                    rows={4}
+                    placeholder="Write something from the heart…"
+                    className="field min-h-28"
+                    aria-invalid={!!errors.message}
+                  />
+                </Field>
+
+                {/* honeypot: hidden from people, irresistible to bots */}
+                <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
+                  <label>
+                    Website
+                    <input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+                  </label>
+                </div>
+
+                <AnimatePresence>
+                  {formError && (
+                    <motion.p
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      role="alert"
+                      className="rounded-2xl bg-berry/10 px-4 py-2.5 text-sm text-berry"
+                    >
+                      {formError}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              <div className="mt-7 flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setStep("wrap")}
+                  className="flex shrink-0 items-center gap-2 rounded-full py-2 pr-2 text-sm text-ink-soft transition hover:text-ink"
+                  aria-label="Back to wrapping"
+                >
+                  <GiftIcon look={look} className="h-11 w-12" />
+                  <span className="hidden sm:inline">Back</span>
+                </button>
+                <button
+                  type="submit"
+                  disabled={sending}
+                  className="btn-ink flex flex-1 items-center justify-center gap-2 rounded-full px-6 py-4 text-[15px] font-medium"
+                >
+                  {sending ? (
+                    <>
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-paper-50/30 border-t-paper-50" />
+                      Wrapping…
+                    </>
+                  ) : (
+                    "Place it under the tree"
+                  )}
+                </button>
+              </div>
+              <p className="mt-4 text-center text-xs text-ink-mute">Your name and message stay wrapped until someone opens your gift.</p>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </form>
     </Modal>
   );
 }
 
-function Picker({ label, children }: { label: string; children: React.ReactNode }) {
+type Tab = "shape" | "wrap" | "ribbon" | "pattern";
+const TABS: { key: Tab; label: string }[] = [
+  { key: "shape", label: "Box" },
+  { key: "wrap", label: "Paper" },
+  { key: "ribbon", label: "Ribbon" },
+  { key: "pattern", label: "Pattern" },
+];
+
+function ShuffleGlyph() {
   return (
-    <fieldset>
-      <legend className="mb-2 text-[11px] uppercase tracking-[0.2em] text-champagne/55">{label}</legend>
-      <div className="flex flex-wrap gap-2">{children}</div>
-    </fieldset>
+    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+    </svg>
   );
 }
 
@@ -288,17 +358,20 @@ function Swatch({ color, active, label, onClick }: { color: string; active: bool
       aria-pressed={active}
       aria-label={label}
       title={label}
-      className={`h-8 w-8 rounded-full ring-offset-2 ring-offset-night-900 transition duration-300 hover:scale-110 ${
-        active ? "scale-110 ring-2 ring-gold-200" : "ring-1 ring-white/20"
-      }`}
-      style={{
-        background: `radial-gradient(circle at 35% 30%, rgba(255,255,255,0.55), transparent 45%), ${color}`,
-      }}
-    />
+      className="group flex w-14 shrink-0 flex-col items-center gap-1.5"
+    >
+      <span
+        className={`block h-11 w-11 rounded-full transition duration-300 ${
+          active ? "ring-2 ring-ink ring-offset-2 ring-offset-paper-50" : "ring-1 ring-ink/10 group-hover:scale-105"
+        }`}
+        style={{ background: `radial-gradient(circle at 35% 30%, rgba(255,255,255,0.45), transparent 50%), ${color}` }}
+      />
+      <span className={`w-full truncate text-center text-[11px] ${active ? "text-ink" : "text-ink-mute"}`}>{label}</span>
+    </button>
   );
 }
 
-function Chip({
+function Option({
   active,
   onClick,
   label,
@@ -310,19 +383,15 @@ function Chip({
   children: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      aria-label={label}
-      title={label}
-      className={`flex min-h-9 items-center justify-center rounded-xl px-2 transition duration-300 ${
-        active
-          ? "bg-gold-300/20 text-gold-100 ring-1 ring-gold-200/70"
-          : "bg-white/[0.04] text-champagne/70 ring-1 ring-white/10 hover:bg-white/10"
-      }`}
-    >
-      {children}
+    <button type="button" onClick={onClick} aria-pressed={active} title={label} className="group flex w-[72px] shrink-0 flex-col items-center gap-1.5">
+      <span
+        className={`flex h-14 w-full items-center justify-center overflow-hidden rounded-2xl transition duration-300 ${
+          active ? "bg-white ring-2 ring-ink" : "bg-paper-200/60 ring-1 ring-transparent group-hover:bg-paper-200"
+        }`}
+      >
+        {children}
+      </span>
+      <span className={`text-[11px] ${active ? "text-ink" : "text-ink-mute"}`}>{label}</span>
     </button>
   );
 }
@@ -342,22 +411,17 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 flex items-baseline justify-between text-[11px] uppercase tracking-[0.2em] text-champagne/60">
+      <span className="flex items-baseline justify-between text-[12px] uppercase tracking-[0.16em] text-ink-mute">
         <span>
           {label}
-          {hint && <span className="ml-2 normal-case tracking-normal text-champagne/35">({hint})</span>}
+          {hint && <span className="ml-2 normal-case tracking-normal text-ink-mute/70">({hint})</span>}
         </span>
-        {count && <span className="tabular-nums tracking-normal text-champagne/35">{count}</span>}
+        {count && <span className="tabular-nums tracking-normal">{count}</span>}
       </span>
       {children}
       <AnimatePresence>
         {error && (
-          <motion.span
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            className="mt-1.5 block text-xs text-[#ffb4a8]"
-          >
+          <motion.span initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-1.5 block text-xs text-berry">
             {error}
           </motion.span>
         )}

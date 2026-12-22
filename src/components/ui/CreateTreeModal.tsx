@@ -51,19 +51,20 @@ export function CreateTreeModal({ open, onClose }: { open: boolean; onClose: () 
   return (
     <Modal open={open} onClose={onClose} label="Plant your own tree" className="max-w-md">
       <form onSubmit={submit} noValidate className="relative overflow-hidden p-6 sm:p-8">
-        <div className="pointer-events-none absolute -top-24 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(70,200,140,0.22),transparent_70%)]" />
         <div className="relative flex items-start justify-between gap-4">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.3em] text-gold-200/80">Your own little magic</p>
-            <h2 className="mt-2 font-display text-3xl italic leading-tight text-gold-100">Plant your own tree</h2>
+            <p className="text-[12px] uppercase tracking-[0.2em] text-ink-mute">Your own little magic</p>
+            <h2 className="mt-1.5 font-display text-[2.1rem] font-light leading-tight">
+              Plant your own <span className="italic">tree</span>
+            </h2>
           </div>
           <CloseButton onClick={onClose} />
         </div>
-        <p className="relative mt-3 text-sm leading-relaxed text-champagne/70">
-          You&apos;ll get a glowing tree with its own link. Share it, and the people you love can leave gifts beneath it.
+        <p className="relative mt-3 text-[15px] leading-relaxed text-ink-soft">
+          You&apos;ll get a tree with its own link. Share it, and the people you love can leave gifts beneath it.
         </p>
         <label className="relative mt-6 block">
-          <span className="mb-1.5 block text-[11px] uppercase tracking-[0.2em] text-champagne/60">Your name</span>
+          <span className="block text-[12px] uppercase tracking-[0.16em] text-ink-mute">Your name</span>
           <input
             data-autofocus
             value={name}
@@ -71,12 +72,12 @@ export function CreateTreeModal({ open, onClose }: { open: boolean; onClose: () 
             maxLength={LIMITS.treeOwner}
             placeholder="e.g. Maya"
             autoComplete="given-name"
-            className="input"
+            className="field"
             aria-invalid={!!error}
           />
           {name.trim() && (
-            <span className="mt-2 block text-xs text-champagne/50">
-              It will be called <em className="text-gold-200">{name.trim()}&apos;s Christmas Tree</em>
+            <span className="mt-2 block text-xs text-ink-mute">
+              It will be called <em className="font-display text-sm text-ink">{name.trim()}&apos;s Christmas Tree</em>
             </span>
           )}
         </label>
@@ -84,16 +85,16 @@ export function CreateTreeModal({ open, onClose }: { open: boolean; onClose: () 
           <input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
         </div>
         {error && (
-          <p role="alert" className="relative mt-3 text-sm text-[#ffb4a8]">
+          <p role="alert" className="relative mt-3 text-sm text-berry">
             {error}
           </p>
         )}
         <button
           type="submit"
           disabled={busy}
-          className="btn-gold relative mt-6 w-full rounded-full px-6 py-3.5 text-[15px] font-semibold tracking-wide"
+          className="btn-ink relative mt-7 w-full rounded-full px-6 py-4 text-[15px] font-medium"
         >
-          {busy ? "Planting…" : "Plant my tree ✦"}
+          {busy ? "Planting…" : "Plant my tree"}
         </button>
       </form>
     </Modal>

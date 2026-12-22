@@ -1,27 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Great_Vibes, Inter } from "next/font/google";
+import { Fraunces, Geist } from "next/font/google";
 import { MusicProvider } from "@/components/music/MusicProvider";
 import { siteUrl } from "@/lib/config";
 import "./globals.css";
 
-const cormorant = Cormorant_Garamond({
+const fraunces = Fraunces({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
   style: ["normal", "italic"],
-  variable: "--font-cormorant",
+  axes: ["SOFT", "opsz"],
+  variable: "--font-fraunces",
   display: "swap",
 });
 
-const inter = Inter({
+const geist = Geist({
   subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const greatVibes = Great_Vibes({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-great-vibes",
+  variable: "--font-geist",
   display: "swap",
 });
 
@@ -46,7 +39,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#070e22",
+  themeColor: "#f3efe7",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -54,7 +47,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${cormorant.variable} ${inter.variable} ${greatVibes.variable}`}>
+    <html lang="en" className={`${fraunces.variable} ${geist.variable}`}>
       <body>
         <MusicProvider>{children}</MusicProvider>
       </body>

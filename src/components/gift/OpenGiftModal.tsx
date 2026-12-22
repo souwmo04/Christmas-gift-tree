@@ -82,8 +82,7 @@ function GiftStage({ gift, treeId, onClose, onLeaveGift }: Props & { gift: GiftS
             exit={{ opacity: 0 }}
             transition={{ duration: 1.1, ease: "easeOut" }}
           >
-            <div className="light-rays absolute inset-0 opacity-90" />
-            <div className="absolute inset-[18%] rounded-full bg-[radial-gradient(circle,rgba(255,230,170,0.55),rgba(255,190,90,0.12)_45%,transparent_70%)]" />
+            <div className="absolute inset-[8%] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.95),rgba(255,236,196,0.55)_38%,rgba(255,236,196,0)_70%)]" />
           </motion.div>
         )}
       </AnimatePresence>
@@ -94,8 +93,8 @@ function GiftStage({ gift, treeId, onClose, onLeaveGift }: Props & { gift: GiftS
           {PARTICLES.map((p) => (
             <motion.span
               key={p.i}
-              className="absolute block rounded-full bg-gold-100"
-              style={{ width: p.s, height: p.s, boxShadow: "0 0 10px 2px rgba(255,214,140,0.8)" }}
+              className="absolute block rounded-full bg-gold"
+              style={{ width: p.s, height: p.s, boxShadow: "0 0 8px 1px rgba(214,164,67,0.6)" }}
               initial={{ x: 0, y: 0, opacity: 0, scale: 0.4 }}
               animate={{ x: p.x, y: p.y, opacity: [0, 1, 0], scale: [0.4, 1, 0.6] }}
               transition={{ duration: 1.6, delay: p.delay, ease: "easeOut" }}
@@ -108,7 +107,7 @@ function GiftStage({ gift, treeId, onClose, onLeaveGift }: Props & { gift: GiftS
       <AnimatePresence>
         {current === "reveal" && (
           <motion.article
-            className="paper relative z-10 mb-[-28px] w-full max-w-md rounded-[22px] px-6 pb-7 pt-7 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7),0_0_60px_-10px_rgba(255,210,130,0.45)] sm:px-9"
+            className="note-paper relative z-10 mb-[-28px] w-full max-w-md rounded-[22px] px-6 pb-7 pt-8 shadow-[0_40px_80px_-30px_rgba(40,30,20,0.5)] sm:px-9"
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 160, scale: 0.5, rotateX: 35 }}
             animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
             exit={{ opacity: 0, y: 40, scale: 0.9, transition: { duration: 0.35 } }}
@@ -116,12 +115,11 @@ function GiftStage({ gift, treeId, onClose, onLeaveGift }: Props & { gift: GiftS
             style={{ transformPerspective: 900 }}
             aria-live="polite"
           >
-            <div className="pointer-events-none absolute inset-2 rounded-[16px] border border-[#c9a45a]/50" />
-            <div className="pointer-events-none absolute inset-3 rounded-[13px] border border-[#c9a45a]/20" />
+            <div className="pointer-events-none absolute inset-2.5 rounded-[15px] border border-ink/10" />
             {error ? (
               <div className="relative text-center">
-                <p className="font-display text-2xl italic">Oh no…</p>
-                <p className="mt-3 text-[15px] text-[#5a4526]">{error}</p>
+                <p className="font-display text-3xl italic">Oh no…</p>
+                <p className="mt-3 text-[15px] text-ink-soft">{error}</p>
               </div>
             ) : (
               detail && (
@@ -132,34 +130,34 @@ function GiftStage({ gift, treeId, onClose, onLeaveGift }: Props & { gift: GiftS
                   variants={{ show: { transition: { staggerChildren: 0.12, delayChildren: 0.25 } } }}
                 >
                   <Line>
-                    <p className="text-center text-[10px] uppercase tracking-[0.35em] text-[#9a7a3e]">A gift from</p>
+                    <p className="text-center text-[11px] uppercase tracking-[0.28em] text-ink-mute">A gift from</p>
                   </Line>
                   <Line>
-                    <h3 className="mt-1 break-words text-center font-script text-[2.6rem] leading-tight text-[#8a1527] sm:text-5xl">
+                    <h3 className="mt-1 break-words text-center font-display text-[2.6rem] font-light italic leading-tight text-berry sm:text-5xl">
                       {detail.senderName}
                     </h3>
                   </Line>
                   {detail.title && (
                     <Line>
-                      <p className="mt-1 break-words text-center font-display text-xl italic text-[#6b5228]">
+                      <p className="mt-2 break-words text-center font-display text-xl text-ink">
                         “{detail.title}”
                       </p>
                     </Line>
                   )}
                   <Line>
-                    <div className="my-4 flex items-center justify-center gap-3 text-[#c9a45a]" aria-hidden>
-                      <span className="h-px w-14 bg-gradient-to-r from-transparent to-[#c9a45a]" />
-                      ✦
-                      <span className="h-px w-14 bg-gradient-to-l from-transparent to-[#c9a45a]" />
+                    <div className="my-5 flex items-center justify-center gap-3 text-gold" aria-hidden>
+                      <span className="h-px w-12 bg-ink/15" />
+                      <svg viewBox="0 0 10 10" className="h-2.5 w-2.5" fill="currentColor"><path d="M5 0Q5 5 10 5Q5 5 5 10Q5 5 0 5Q5 5 5 0Z" /></svg>
+                      <span className="h-px w-12 bg-ink/15" />
                     </div>
                   </Line>
                   <Line>
-                    <p className="max-h-[38svh] overflow-y-auto whitespace-pre-wrap break-words font-display text-[1.28rem] leading-relaxed text-[#3a2a14] sm:max-h-64">
+                    <p className="max-h-[38svh] overflow-y-auto whitespace-pre-wrap break-words font-display text-[1.3rem] font-light leading-relaxed text-ink sm:max-h-64">
                       {detail.message}
                     </p>
                   </Line>
                   <Line>
-                    <p className="mt-5 text-right text-xs text-[#9a7a3e]">
+                    <p className="mt-6 text-right text-xs text-ink-mute">
                       Left under the tree on{" "}
                       {created.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}
                     </p>
@@ -189,7 +187,7 @@ function GiftStage({ gift, treeId, onClose, onLeaveGift }: Props & { gift: GiftS
           look={gift}
           glow
           inner
-          className="h-full w-full drop-shadow-[0_20px_30px_rgba(0,0,0,0.5)]"
+          className="h-full w-full drop-shadow-[0_18px_24px_rgba(60,40,20,0.25)]"
           lidAnimate={
             opened ? { y: -150, x: 70, rotate: 24, opacity: 0 } : { y: [0, -4, 0], x: 0, rotate: 0, opacity: 1 }
           }
@@ -212,22 +210,22 @@ function GiftStage({ gift, treeId, onClose, onLeaveGift }: Props & { gift: GiftS
               type="button"
               data-autofocus
               onClick={onClose}
-              className="btn-ghost flex-1 rounded-full px-5 py-3 text-sm font-medium tracking-wide"
+              className="btn-line flex-1 rounded-full bg-paper-50/80 px-5 py-3.5 text-sm"
             >
               Wrap it back up
             </button>
             <button
               type="button"
               onClick={onLeaveGift}
-              className="btn-gold flex-1 rounded-full px-5 py-3 text-sm font-semibold tracking-wide"
+              className="btn-ink flex-1 rounded-full px-5 py-3.5 text-sm font-medium"
             >
-              Leave a gift too ✦
+              Leave a gift too
             </button>
           </motion.div>
         )}
       </AnimatePresence>
       {current !== "reveal" && (
-        <p className="relative mt-6 text-sm italic text-champagne/70">
+        <p className="relative mt-6 font-display text-lg italic text-ink-soft">
           {current === "shake" ? `Something ${WRAPS[gift.wrap].label.toLowerCase()} and lovely…` : "Opening…"}
         </p>
       )}

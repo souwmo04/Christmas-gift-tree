@@ -43,7 +43,7 @@ export function TreeScene({ gifts, newGiftId, onOpen }: Props) {
       viewBox={`0 0 ${SCENE_W} ${SCENE_H}`}
       className="h-full w-full overflow-visible"
       role="img"
-      aria-label={`A glowing Christmas tree with ${gifts.length} ${gifts.length === 1 ? "gift" : "gifts"} beneath it`}
+      aria-label={`A Christmas tree with ${gifts.length} ${gifts.length === 1 ? "gift" : "gifts"} beneath it`}
     >
       <StaticTree />
 
@@ -77,7 +77,7 @@ export function TreeScene({ gifts, newGiftId, onOpen }: Props) {
                     }
                   }}
                 >
-                  <ellipse className="gift-focus" cx="0" cy="4" rx="95" ry="20" fill="none" stroke="#f3d995" strokeWidth="3" />
+                  <ellipse className="gift-focus" cx="0" cy="4" rx="95" ry="20" fill="none" stroke="#1b231f" strokeWidth="2.5" strokeDasharray="6 5" />
                   <GiftArt look={gift} />
                   {isNew && !reduce && <NewGiftSparkle />}
                 </motion.g>
@@ -99,7 +99,7 @@ function NewGiftSparkle() {
         cy="-60"
         r="40"
         fill="none"
-        stroke="#ffe3a0"
+        stroke="#d6a443"
         strokeWidth="3"
         initial={{ scale: 0.2, opacity: 0 }}
         animate={{ scale: [0.2, 2.6], opacity: [0, 0.9, 0] }}
@@ -110,7 +110,7 @@ function NewGiftSparkle() {
         <motion.circle
           key={i}
           r="4"
-          fill="#fff1c4"
+          fill="#e2b04f"
           initial={{ cx: 0, cy: -60, opacity: 0 }}
           animate={{ cx: Math.cos(a) * 120, cy: -60 + Math.sin(a) * 90, opacity: [0, 1, 0] }}
           transition={{ duration: 1.3, delay: 0.95, ease: "easeOut" }}

@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
-import { RIBBONS, WRAPS } from "@/lib/gift-styles";
+import { PATTERNS, WRAPS } from "@/lib/gift-styles";
 import type { GiftSummary } from "@/lib/types";
 import { GiftIcon } from "./GiftArt";
 
@@ -45,15 +45,11 @@ export function GiftList({ gifts, newGiftId, onOpen, onLeaveGift }: Props) {
 
   if (gifts.length === 0) {
     return (
-      <div className="glass mx-auto max-w-lg rounded-3xl px-6 py-10 text-center">
-        <p className="font-display text-2xl italic text-gold-100">The snow under the tree is still untouched…</p>
-        <p className="mt-2 text-sm text-champagne/65">Be the very first to leave a gift.</p>
-        <button
-          type="button"
-          onClick={onLeaveGift}
-          className="btn-gold mt-6 rounded-full px-6 py-3 text-sm font-semibold tracking-wide"
-        >
-          Leave the first gift ✦
+      <div className="mx-auto max-w-lg py-10 text-center">
+        <p className="font-display text-3xl font-light italic text-ink">The snow is still untouched…</p>
+        <p className="mt-2 text-[15px] text-ink-soft">Be the very first to leave a gift.</p>
+        <button type="button" onClick={onLeaveGift} className="btn-ink mt-6 rounded-full px-7 py-3.5 text-[15px] font-medium">
+          Leave the first gift
         </button>
       </div>
     );
@@ -61,7 +57,7 @@ export function GiftList({ gifts, newGiftId, onOpen, onLeaveGift }: Props) {
 
   return (
     <>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
         <AnimatePresence initial={false}>
           {shown.map((g, i) => {
             const number = gifts.length - i;
@@ -70,43 +66,38 @@ export function GiftList({ gifts, newGiftId, onOpen, onLeaveGift }: Props) {
               <motion.li
                 key={g.id}
                 layout
-                initial={{ opacity: 0, y: 24, scale: 0.92 }}
-                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-40px" }}
-                transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: (i % 4) * 0.05 }}
+                transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: (i % 5) * 0.05 }}
               >
                 <button
                   type="button"
                   onClick={() => onOpen(g)}
-                  className={`group glass relative flex w-full flex-col items-center overflow-hidden rounded-3xl px-3 pb-4 pt-3 text-center transition duration-500 hover:-translate-y-1.5 hover:border-gold-200/40 hover:shadow-[0_20px_50px_-20px_rgba(233,196,106,0.5)] ${
-                    isNew ? "border-gold-200/60 shadow-[0_0_40px_-8px_rgba(233,196,106,0.6)]" : ""
-                  }`}
+                  className="group flex w-full flex-col text-left"
                   aria-label={`Open gift number ${number}${g.title ? `: ${g.title}` : ""}`}
                 >
                   <span
-                    className="pointer-events-none absolute inset-0 opacity-0 transition duration-500 group-hover:opacity-100"
-                    style={{ background: "radial-gradient(circle at 50% 40%, rgba(255,210,130,0.18), transparent 65%)" }}
-                  />
-                  <span className="absolute left-3 top-2.5 text-[10px] tabular-nums tracking-widest text-champagne/40">
-                    #{number}
-                  </span>
-                  {isNew && (
-                    <span className="absolute right-3 top-2.5 rounded-full bg-gold-300/20 px-2 py-0.5 text-[9px] uppercase tracking-widest text-gold-100">
-                      New
+                    className={`relative flex aspect-[5/4] w-full items-center justify-center overflow-hidden rounded-[22px] bg-[radial-gradient(circle_at_50%_38%,#fffdf9,#ebe4d8)] transition duration-500 group-hover:shadow-[0_24px_40px_-26px_rgba(60,40,20,0.55)] ${
+                      isNew ? "ring-2 ring-ink" : "ring-1 ring-ink/5"
+                    }`}
+                  >
+                    <span className="absolute left-3.5 top-3 text-[11px] tabular-nums text-ink-mute">No. {number}</span>
+                    {isNew && (
+                      <span className="absolute right-3 top-2.5 rounded-full bg-ink px-2 py-0.5 text-[10px] uppercase tracking-widest text-paper-50">
+                        New
+                      </span>
+                    )}
+                    <span className="block h-[68%] w-[68%] transition duration-500 group-hover:-translate-y-1.5 group-hover:scale-105">
+                      <GiftIcon look={g} glow className="h-full w-full" />
                     </span>
-                  )}
-                  <span className="relative block h-24 w-28 transition duration-500 group-hover:scale-105 sm:h-28 sm:w-32">
-                    <GiftIcon look={g} glow className="h-full w-full" />
                   </span>
-                  <span className="relative mt-1 line-clamp-1 font-display text-lg italic text-gold-100">
-                    {g.title || "A little gift"}
-                  </span>
-                  <span className="relative mt-0.5 text-[11px] text-champagne/50">
-                    {WRAPS[g.wrap].label} · {RIBBONS[g.ribbon].label.toLowerCase()} ribbon
-                  </span>
-                  <span className="relative mt-0.5 h-4 text-[11px] text-champagne/40">{now ? ago(g.createdAt, now) : ""}</span>
-                  <span className="relative mt-3 text-[11px] uppercase tracking-[0.25em] text-gold-200/70 transition group-hover:text-gold-100">
-                    Open ✦
+                  <span className="mt-3 line-clamp-1 font-display text-lg leading-snug text-ink">{g.title || "A little gift"}</span>
+                  <span className="mt-0.5 flex items-center justify-between gap-2 text-[12px] text-ink-mute">
+                    <span className="truncate">
+                      {WRAPS[g.wrap].label} · {PATTERNS[g.pattern].label.toLowerCase()}
+                    </span>
+                    <span className="shrink-0">{now ? ago(g.createdAt, now) : ""}</span>
                   </span>
                 </button>
               </motion.li>
@@ -115,12 +106,8 @@ export function GiftList({ gifts, newGiftId, onOpen, onLeaveGift }: Props) {
         </AnimatePresence>
       </ul>
       {gifts.length > visible && (
-        <div className="mt-8 text-center">
-          <button
-            type="button"
-            onClick={() => setVisible((v) => v + PAGE)}
-            className="btn-ghost rounded-full px-6 py-2.5 text-sm"
-          >
+        <div className="mt-10 text-center">
+          <button type="button" onClick={() => setVisible((v) => v + PAGE)} className="btn-line rounded-full px-6 py-3 text-sm">
             Show more gifts ({gifts.length - visible} more)
           </button>
         </div>

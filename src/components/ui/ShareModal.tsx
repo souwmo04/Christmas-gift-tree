@@ -58,48 +58,47 @@ export function ShareModal({ open, onClose, path, treeName, welcome = false, onC
   return (
     <Modal open={open} onClose={onClose} label="Share this tree" className="max-w-md">
       <div className="relative overflow-hidden p-6 sm:p-8">
-        <div className="pointer-events-none absolute -top-24 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,210,130,0.25),transparent_70%)]" />
         <div className="relative flex items-start justify-between gap-4">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.3em] text-gold-200/80">{welcome ? "Your tree is ready" : "Share the magic"}</p>
-            <h2 className="mt-2 font-display text-3xl italic leading-tight text-gold-100">
-              {welcome ? "Now invite your people" : "Share this tree"}
+            <p className="text-[12px] uppercase tracking-[0.2em] text-ink-mute">{welcome ? "Your tree is ready" : "Share the magic"}</p>
+            <h2 className="mt-1.5 font-display text-[2.1rem] font-light leading-tight">
+              {welcome ? <>Now invite <span className="italic">your people</span></> : <>Share this <span className="italic">tree</span></>}
             </h2>
           </div>
           <CloseButton onClick={onClose} />
         </div>
-        <p className="relative mt-3 text-sm leading-relaxed text-champagne/70">
+        <p className="relative mt-3 text-[15px] leading-relaxed text-ink-soft">
           {welcome
             ? "Send this link to friends and family. Anyone with it can visit your tree and leave a gift beneath its branches."
             : "Anyone with this link can visit the tree and leave a gift for it."}
         </p>
 
-        <div className="relative mt-6 flex items-center gap-2 rounded-2xl bg-night-950/70 p-1.5 pl-4 ring-1 ring-gold-200/15">
+        <div className="relative mt-6 flex items-center gap-2 rounded-full bg-white p-1.5 pl-5 ring-1 ring-ink/10">
           <input
             readOnly
             value={url}
             aria-label="Tree link"
             onFocus={(e) => e.currentTarget.select()}
-            className="min-w-0 flex-1 bg-transparent text-sm text-champagne/90 outline-none"
+            className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none"
           />
           <button
             type="button"
             data-autofocus
             onClick={copy}
-            className="btn-gold shrink-0 rounded-xl px-4 py-2.5 text-sm font-semibold"
+            className="btn-ink shrink-0 rounded-full px-5 py-2.5 text-sm font-medium"
           >
-            {copied ? "Copied ✓" : "Copy link"}
+            {copied ? "Copied" : "Copy link"}
           </button>
         </div>
 
         <div className="relative mt-4 grid grid-cols-3 gap-2 text-sm">
           {canShare && (
-            <button type="button" onClick={nativeShare} className="btn-ghost col-span-3 rounded-xl px-3 py-2.5 font-medium">
+            <button type="button" onClick={nativeShare} className="btn-line col-span-3 rounded-full px-3 py-2.5">
               Share via…
             </button>
           )}
           <a
-            className="btn-ghost rounded-xl px-3 py-2.5 text-center"
+            className="btn-line rounded-full px-3 py-2.5 text-center"
             href={`https://wa.me/?text=${enc(`${text} ${url}`)}`}
             target="_blank"
             rel="noopener noreferrer"
@@ -107,7 +106,7 @@ export function ShareModal({ open, onClose, path, treeName, welcome = false, onC
             WhatsApp
           </a>
           <a
-            className="btn-ghost rounded-xl px-3 py-2.5 text-center"
+            className="btn-line rounded-full px-3 py-2.5 text-center"
             href={`https://x.com/intent/post?text=${enc(text)}&url=${enc(url)}`}
             target="_blank"
             rel="noopener noreferrer"
@@ -115,7 +114,7 @@ export function ShareModal({ open, onClose, path, treeName, welcome = false, onC
             X
           </a>
           <a
-            className="btn-ghost rounded-xl px-3 py-2.5 text-center"
+            className="btn-line rounded-full px-3 py-2.5 text-center"
             href={`mailto:?subject=${enc(treeName)}&body=${enc(`${text}\n\n${url}`)}`}
           >
             Email

@@ -33,36 +33,99 @@ export function giftBounds(shape: GiftLook["shape"]) {
 
 const pts = (p: [number, number][]) => p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
 
+function starPath(x: number, y: number, r: number) {
+  return `M${x} ${y - r} L${x + r * 0.3} ${y - r * 0.3} L${x + r} ${y} L${x + r * 0.3} ${y + r * 0.3} L${x} ${y + r} L${x - r * 0.3} ${y + r * 0.3} L${x - r} ${y} L${x - r * 0.3} ${y - r * 0.3} Z`;
+}
+
+function heartPath(x: number, y: number, s: number) {
+  return `M${x} ${y + s * 0.9} C${x - s * 1.6} ${y - s * 0.1} ${x - s * 0.9} ${y - s * 1.3} ${x} ${y - s * 0.45} C${x + s * 0.9} ${y - s * 1.3} ${x + s * 1.6} ${y - s * 0.1} ${x} ${y + s * 0.9} Z`;
+}
+
 function PatternDefs({ id, look }: { id: string; look: GiftLook }) {
   const ink = WRAPS[look.wrap].ink;
+  const base = WRAPS[look.wrap].base;
+  const accent = RIBBONS[look.ribbon].base;
   switch (look.pattern) {
     case "stripes":
       return (
         <pattern id={id} width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
-          <rect width="4.5" height="12" fill={ink} opacity="0.5" />
+          <rect width="4.5" height="12" fill={ink} opacity="0.55" />
         </pattern>
       );
     case "dots":
       return (
         <pattern id={id} width="14" height="14" patternUnits="userSpaceOnUse">
-          <circle cx="3.5" cy="3.5" r="2.1" fill={ink} opacity="0.75" />
-          <circle cx="10.5" cy="10.5" r="2.1" fill={ink} opacity="0.75" />
+          <circle cx="3.5" cy="3.5" r="2.1" fill={ink} opacity="0.8" />
+          <circle cx="10.5" cy="10.5" r="2.1" fill={ink} opacity="0.8" />
         </pattern>
       );
     case "stars":
       return (
         <pattern id={id} width="24" height="24" patternUnits="userSpaceOnUse">
+          <path fill={ink} opacity="0.9" d={starPath(6, 6, 3.4)} />
+          <path fill={ink} opacity="0.9" d={starPath(18, 17, 2.6)} />
+        </pattern>
+      );
+    case "plaid":
+      return (
+        <pattern id={id} width="26" height="26" patternUnits="userSpaceOnUse">
+          <rect x="0" y="8" width="26" height="9" fill={shade(base, -0.35)} opacity="0.55" />
+          <rect x="8" y="0" width="9" height="26" fill={shade(base, -0.35)} opacity="0.45" />
+          <rect x="0" y="11.5" width="26" height="1.6" fill={ink} opacity="0.75" />
+          <rect x="11.5" y="0" width="1.6" height="26" fill={ink} opacity="0.7" />
+          <rect x="0" y="22" width="26" height="1" fill={accent} opacity="0.7" />
+          <rect x="22" y="0" width="1" height="26" fill={accent} opacity="0.7" />
+        </pattern>
+      );
+    case "gingham":
+      return (
+        <pattern id={id} width="16" height="16" patternUnits="userSpaceOnUse">
+          <rect width="8" height="16" fill={ink} opacity="0.32" />
+          <rect width="16" height="8" fill={ink} opacity="0.32" />
+        </pattern>
+      );
+    case "zigzag":
+      return (
+        <pattern id={id} width="18" height="13" patternUnits="userSpaceOnUse">
+          <path d="M-1 9 L4.5 3 L9 9 L13.5 3 L19 9" fill="none" stroke={ink} strokeWidth="2.4" strokeLinejoin="round" opacity="0.8" />
+        </pattern>
+      );
+    case "snowflakes":
+      return (
+        <pattern id={id} width="30" height="30" patternUnits="userSpaceOnUse">
           {[
-            [6, 6, 3.4],
-            [18, 17, 2.6],
+            [8, 8, 4.6],
+            [23, 22, 3.4],
           ].map(([x, y, r], i) => (
-            <path
-              key={i}
-              fill={ink}
-              opacity="0.85"
-              d={`M${x} ${y - r} L${x + r * 0.3} ${y - r * 0.3} L${x + r} ${y} L${x + r * 0.3} ${y + r * 0.3} L${x} ${y + r} L${x - r * 0.3} ${y + r * 0.3} L${x - r} ${y} L${x - r * 0.3} ${y - r * 0.3} Z`}
-            />
+            <g key={i} stroke={ink} strokeWidth="1.15" strokeLinecap="round" opacity="0.9">
+              {[0, 60, 120].map((deg) => {
+                const a = (deg * Math.PI) / 180;
+                const dx = Math.cos(a) * r;
+                const dy = Math.sin(a) * r;
+                return <line key={deg} x1={x - dx} y1={y - dy} x2={x + dx} y2={y + dy} />;
+              })}
+            </g>
           ))}
+          <circle cx="23" cy="6" r="1" fill={ink} opacity="0.7" />
+          <circle cx="6" cy="24" r="1" fill={ink} opacity="0.7" />
+        </pattern>
+      );
+    case "hearts":
+      return (
+        <pattern id={id} width="22" height="22" patternUnits="userSpaceOnUse">
+          <path d={heartPath(6, 6, 3.2)} fill={ink} opacity="0.85" />
+          <path d={heartPath(17, 17, 2.6)} fill={ink} opacity="0.7" />
+        </pattern>
+      );
+    case "confetti":
+      return (
+        <pattern id={id} width="34" height="34" patternUnits="userSpaceOnUse">
+          <rect x="3" y="4" width="6" height="2.2" rx="1" fill={ink} transform="rotate(25 6 5)" />
+          <circle cx="22" cy="7" r="1.9" fill={accent} />
+          <rect x="15" y="20" width="6" height="2.2" rx="1" fill={accent} transform="rotate(-35 18 21)" />
+          <circle cx="7" cy="25" r="1.6" fill={ink} opacity="0.85" />
+          <rect x="26" y="27" width="5" height="2" rx="1" fill={ink} opacity="0.85" transform="rotate(60 28 28)" />
+          <circle cx="29" cy="16" r="1.2" fill="#ffffff" opacity="0.8" />
         </pattern>
       );
     default:
@@ -97,7 +160,7 @@ export interface GiftArtProps {
   /** framer-motion animation applied to the lid + bow */
   lidAnimate?: TargetAndTransition;
   lidTransition?: Transition;
-  /** show the warm glow on the ground */
+  /** show a soft shadow on the ground */
   glow?: boolean;
   /** show the golden light inside (visible once the lid lifts) */
   inner?: boolean;
@@ -144,8 +207,8 @@ export function GiftArt({ look, lidAnimate, lidTransition, glow = true, inner = 
     return (
       <g>
         {defs}
-        {glow && <ellipse cx="0" cy="2" rx={rx * 1.5} ry="22" fill="url(#gift-glow)" />}
-        <ellipse cx="0" cy="3" rx={rx * 0.95} ry={ry * 0.75} fill="#000" opacity="0.4" />
+        {glow && <ellipse cx="0" cy="4" rx={rx * 1.35} ry="16" fill="url(#gift-shadow)" />}
+        <ellipse cx="0" cy="3" rx={rx * 0.95} ry={ry * 0.75} fill="#2a1d12" opacity="0.32" />
         <path d={body} fill={wrap} />
         {hasPattern && <path d={body} fill={patFill} />}
         <path d={body} fill={`url(#${uid}-cyl)`} />
@@ -226,8 +289,8 @@ export function GiftArt({ look, lidAnimate, lidTransition, glow = true, inner = 
   return (
     <g>
       {defs}
-      {glow && <ellipse cx={dx / 4} cy="0" rx={(w + dx) * 0.8} ry="24" fill="url(#gift-glow)" />}
-      <ellipse cx={dx / 3} cy="1" rx={(w + dx) * 0.52} ry="8" fill="#000" opacity="0.42" />
+      {glow && <ellipse cx={dx / 3} cy="2" rx={(w + dx) * 0.72} ry="15" fill="url(#gift-shadow)" />}
+      <ellipse cx={dx / 3} cy="1" rx={(w + dx) * 0.52} ry="7" fill="#2a1d12" opacity="0.34" />
 
       {/* body */}
       <polygon points={front} fill={wrap} />
@@ -272,12 +335,32 @@ export function GiftIcon({
   return (
     <svg viewBox="-110 -190 220 210" className={className} aria-hidden>
       <defs>
-        <radialGradient id="gift-glow">
-          <stop offset="0" stopColor="#ffd88f" stopOpacity="0.5" />
-          <stop offset="1" stopColor="#ffd88f" stopOpacity="0" />
+        <radialGradient id="gift-shadow">
+          <stop offset="0" stopColor="#2a1d12" stopOpacity="0.4" />
+          <stop offset="1" stopColor="#2a1d12" stopOpacity="0" />
         </radialGradient>
       </defs>
       <GiftArt look={look} glow={glow} {...rest} />
+    </svg>
+  );
+}
+
+/** A flat square of wrapping paper — used to preview patterns at small sizes. */
+export function PatternSwatch({ look, className }: { look: GiftLook; className?: string }) {
+  const rawId = useId();
+  const id = `p${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  return (
+    <svg viewBox="0 0 48 48" preserveAspectRatio="xMidYMid slice" className={className} aria-hidden>
+      <defs>
+        <PatternDefs id={id} look={look} />
+        <linearGradient id={`${id}-sheen`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.25" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.12" />
+        </linearGradient>
+      </defs>
+      <rect width="48" height="48" fill={WRAPS[look.wrap].base} />
+      {look.pattern !== "plain" && <rect width="48" height="48" fill={`url(#${id})`} />}
+      <rect width="48" height="48" fill={`url(#${id}-sheen)`} />
     </svg>
   );
 }

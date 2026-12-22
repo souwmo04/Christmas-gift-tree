@@ -38,7 +38,7 @@ function sprite(color: [number, number, number], size: number, hardness: number)
 }
 
 /**
- * Gentle snowfall + floating golden motes on a single full-screen canvas.
+ * Gentle snowfall + a little gold dust on a single full-screen canvas.
  * Adapts particle counts to screen size, caps DPR, pauses when hidden,
  * and slows down for prefers-reduced-motion.
  */
@@ -52,8 +52,22 @@ export function Particles() {
     if (!ctx) return;
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const snowSprite = sprite([255, 255, 255], 64, 0.35);
-    const goldSprite = sprite([255, 214, 140], 64, 0.12);
+    // on paper, a flake is a white core with a cool grey rim so it reads against the light
+    const snowSprite = (() => {
+      const size = 64;
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const g = c.getContext("2d")!;
+      const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      grad.addColorStop(0, "rgba(255,255,255,1)");
+      grad.addColorStop(0.35, "rgba(255,255,255,0.9)");
+      grad.addColorStop(0.6, "rgba(214,222,228,0.35)");
+      grad.addColorStop(1, "rgba(214,222,228,0)");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, size, size);
+      return c;
+    })();
+    const goldSprite = sprite([214, 164, 67], 64, 0.2);
 
     let w = 0;
     let h = 0;
@@ -69,11 +83,11 @@ export function Particles() {
       return {
         x: Math.random() * w,
         y: y ?? Math.random() * h,
-        r: 0.7 + depth * depth * 2.6,
-        vy: 14 + depth * 38,
+        r: 1.2 + depth * depth * 3.4,
+        vy: 10 + depth * 30,
         sway: 6 + depth * 18,
         phase: Math.random() * Math.PI * 2,
-        alpha: 0.35 + depth * 0.55,
+        alpha: 0.5 + depth * 0.45,
       };
     };
 
@@ -97,8 +111,8 @@ export function Particles() {
       canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const area = w * h;
-      const flakeCount = Math.round(Math.min(220, Math.max(60, area / 8500)) * (reduce ? 0.4 : 1));
-      const moteCount = Math.round(Math.min(55, Math.max(18, area / 32000)) * (reduce ? 0.5 : 1));
+      const flakeCount = Math.round(Math.min(90, Math.max(30, area / 18000)) * (reduce ? 0.4 : 1));
+      const moteCount = Math.round(Math.min(14, Math.max(6, area / 110000)) * (reduce ? 0.5 : 1));
       flakes = Array.from({ length: flakeCount }, () => newFlake());
       motes = Array.from({ length: moteCount }, () => newMote());
     };
@@ -111,14 +125,14 @@ export function Particles() {
 
       ctx.clearRect(0, 0, w, h);
 
-      ctx.globalCompositeOperation = "lighter";
+      ctx.globalCompositeOperation = "source-over";
       for (const m of motes) {
         m.y += m.vy * dt;
         m.x += (m.vx + Math.sin(t * 0.5 + m.phase) * 4) * dt;
         if (m.y < -10) Object.assign(m, newMote(h + 10));
         const flicker = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * m.speed + m.phase));
-        ctx.globalAlpha = flicker * 0.75;
-        const s = m.r * 7;
+        ctx.globalAlpha = flicker * 0.45;
+        const s = m.r * 3;
         ctx.drawImage(goldSprite, m.x - s / 2, m.y - s / 2, s, s);
       }
 
@@ -130,7 +144,7 @@ export function Particles() {
         if (f.x > w + 6) f.x = -6;
         else if (f.x < -6) f.x = w + 6;
         ctx.globalAlpha = f.alpha;
-        const s = f.r * 3.2;
+        const s = f.r * 3.4;
         ctx.drawImage(snowSprite, f.x - s / 2, f.y - s / 2, s, s);
       }
       ctx.globalAlpha = 1;

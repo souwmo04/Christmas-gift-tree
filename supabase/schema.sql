@@ -34,17 +34,30 @@ create table if not exists public.gifts (
   sender_name  text not null check (char_length(sender_name) between 1 and 40),
   title        text check (title is null or char_length(title) between 1 and 60),
   message      text not null check (char_length(message) between 1 and 500),
-  wrap         text not null check (wrap in
-                 ('crimson','emerald','champagne','midnight','snow','burgundy','frost','plum')),
-  ribbon       text not null check (ribbon in
-                 ('gold','silver','ruby','pine','ivory','rose')),
-  pattern      text not null check (pattern in ('plain','stripes','dots','stars')),
-  shape        text not null check (shape in ('cube','tall','wide','round')),
+  wrap         text not null,
+  ribbon       text not null,
+  pattern      text not null,
+  shape        text not null,
   created_at   timestamptz not null default now()
 );
 
 create index if not exists gifts_tree_created_idx
   on public.gifts (tree_id, created_at);
+
+-- Allowed gift looks (keep in sync with src/lib/gift-styles.ts).
+-- Dropped and re-added so re-running this script upgrades older databases.
+alter table public.gifts drop constraint if exists gifts_wrap_check;
+alter table public.gifts add constraint gifts_wrap_check check (wrap in
+  ('crimson','emerald','champagne','midnight','snow','burgundy','frost','plum','kraft','sage','blush'));
+alter table public.gifts drop constraint if exists gifts_ribbon_check;
+alter table public.gifts add constraint gifts_ribbon_check check (ribbon in
+  ('gold','silver','ruby','pine','ivory','rose','twine','ink'));
+alter table public.gifts drop constraint if exists gifts_pattern_check;
+alter table public.gifts add constraint gifts_pattern_check check (pattern in
+  ('plain','stripes','dots','stars','plaid','gingham','zigzag','snowflakes','hearts','confetti'));
+alter table public.gifts drop constraint if exists gifts_shape_check;
+alter table public.gifts add constraint gifts_shape_check check (shape in
+  ('cube','tall','wide','round'));
 
 -- Hard cap so a single tree can never be flooded (the API enforces the
 -- same limit with a friendlier message).

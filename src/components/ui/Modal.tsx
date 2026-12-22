@@ -88,7 +88,7 @@ export function Modal({ open, onClose, label, children, className = "", bare = f
           transition={{ duration: 0.4 }}
         >
           <motion.div
-            className="absolute inset-0 bg-[#02060f]/70 backdrop-blur-md"
+            className="absolute inset-0 bg-[#2a2620]/30 backdrop-blur-[6px]"
             onClick={() => onCloseRef.current()}
             aria-hidden
           />
@@ -101,7 +101,7 @@ export function Modal({ open, onClose, label, children, className = "", bare = f
             className={
               bare
                 ? `relative z-10 w-full outline-none ${className}`
-                : `glass relative z-10 max-h-[92svh] w-full overflow-y-auto rounded-t-[28px] border-gold-200/20 bg-night-900/85 outline-none sm:rounded-[28px] ${className}`
+                : `relative z-10 max-h-[92svh] w-full overflow-y-auto rounded-t-[28px] bg-paper-50 text-ink shadow-[0_40px_80px_-30px_rgba(40,30,20,0.45)] outline-none sm:rounded-[28px] ${className}`
             }
             initial={{ opacity: 0, y: 40, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -123,7 +123,7 @@ export function CloseButton({ onClick, className = "" }: { onClick: () => void; 
       type="button"
       onClick={onClick}
       aria-label="Close"
-      className={`flex h-9 w-9 items-center justify-center rounded-full text-champagne/70 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white ${className}`}
+      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-soft ring-1 ring-ink/10 transition hover:bg-ink/5 hover:text-ink ${className}`}
     >
       <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
         <path d="M6 6l12 12M18 6L6 18" />

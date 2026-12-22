@@ -11,21 +11,19 @@ Framer Motion · Supabase (Postgres) · deployable on Vercel.
 
 ## ✨ Features
 
-- **A hand-built, luminous tree**: a layered SVG with six foliage tiers, needle
-  texture, snow on the boughs, golden bead garlands, ~140 twinkling fairy lights,
-  swaying ornaments, a faceted glowing star with rotating light rays, an aura,
-  a red-velvet tree skirt and a snowy ground. It is generated procedurally with
-  a seeded RNG, so it is identical on the server and the client.
-- **A Christmas-night atmosphere**: gradient sky, twinkling stars, a glowing
-  moon, emerald aurora, distant village lights, pine ridges, soft bokeh and a
-  single optimised canvas for snowfall and golden motes. It has pointer
-  parallax, pauses when the tab is hidden and respects `prefers-reduced-motion`.
-- **Gifts**: visitors choose a shape (classic, tall, wide or hatbox), wrapping,
-  ribbon and pattern with a live 3D-style preview, then write their name, an
-  optional title and a message. A new gift drops under the tree with a sparkle
-  burst.
-- **Opening a gift**: the box shakes, the lid flies off, golden light and
-  sparkles burst out, and a paper note rises to reveal the sender and the
+- **A hand-built tree**: a procedural SVG with seven scalloped, pleated fir
+  tiers, spiralling string lights in six colours, glossy swaying baubles, a
+  faceted gold star and a velvet tree skirt with a pom-pom trim. It is generated
+  with a seeded RNG (and rounded), so it is identical on the server and the client.
+- **A calm, editorial look**: warm paper tones, Fraunces and Geist type, fine
+  grain, a soft light pool, gentle snowfall on one optimised canvas, pointer
+  parallax. It pauses when the tab is hidden and respects `prefers-reduced-motion`.
+- **Gifts**: a two-step flow. First wrap it (box shape, 11 papers, 8 ribbons and
+  10 patterns: plain, stripes, dots, stars, plaid, gingham, zigzag, snowflakes,
+  hearts, confetti) with a live preview, then write a name, an optional title
+  and a message. A new gift drops under the tree with a sparkle burst.
+- **Opening a gift**: the box shakes, the lid flies off, light and sparkles
+  burst out, and a paper note rises to reveal the sender and the
   message. A smooth animation wraps it back up when you close it.
 - **Shareable trees**: every tree has a unique URL (`/tree/<id>`), a Copy Link
   button, native sharing via the Web Share API, WhatsApp, X and email links,
@@ -39,7 +37,7 @@ Framer Motion · Supabase (Postgres) · deployable on Vercel.
   interaction, because browsers block autoplay, fades in and out, and loops
   seamlessly. It has an on/off toggle with an animated equaliser and a volume
   slider, and remembers the visitor's preference for the session.
-- **Persistent and shared**: gifts are stored in Supabase, so every visitor sees
+- **Persistent and shared**: gifts are stored in Netlify Blobs or Supabase, so every visitor sees
   the same tree, the gifts survive refreshes, and open tabs refresh every 20s.
 - **Security and spam protection**: server-side validation with zod, text
   sanitising, a honeypot field, a minimum time-to-write check, per-visitor rate

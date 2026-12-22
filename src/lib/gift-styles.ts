@@ -12,6 +12,9 @@ export const WRAPS = {
   burgundy: { label: "Burgundy", base: "#6c1427", ink: "#e7c27a" },
   frost: { label: "Frost", base: "#8fb4d4", ink: "#ffffff" },
   plum: { label: "Plum", base: "#5b2a5e", ink: "#f0cf8f" },
+  kraft: { label: "Kraft", base: "#b98a5c", ink: "#f8eedc" },
+  sage: { label: "Sage", base: "#8fa58a", ink: "#fbf6ea" },
+  blush: { label: "Blush", base: "#e8b4ad", ink: "#b3322b" },
 } as const;
 
 export const RIBBONS = {
@@ -21,6 +24,8 @@ export const RIBBONS = {
   pine: { label: "Pine", base: "#17734f" },
   ivory: { label: "Ivory", base: "#f6efdf" },
   rose: { label: "Rose gold", base: "#e0a08a" },
+  twine: { label: "Twine", base: "#cdb48c" },
+  ink: { label: "Ink", base: "#232a26" },
 } as const;
 
 export const PATTERNS = {
@@ -28,6 +33,12 @@ export const PATTERNS = {
   stripes: { label: "Stripes" },
   dots: { label: "Dots" },
   stars: { label: "Stars" },
+  plaid: { label: "Plaid" },
+  gingham: { label: "Gingham" },
+  zigzag: { label: "Zigzag" },
+  snowflakes: { label: "Snowflakes" },
+  hearts: { label: "Hearts" },
+  confetti: { label: "Confetti" },
 } as const;
 
 export const SHAPES = {
@@ -66,6 +77,9 @@ export function randomLook(): GiftLook {
     snow: ["ivory", "silver"],
     burgundy: ["ruby"],
     frost: ["silver"],
+    kraft: ["twine", "rose"],
+    sage: ["pine"],
+    blush: ["rose"],
   };
   const ribbons = RIBBON_KEYS.filter((r) => !(clash[wrap] ?? []).includes(r));
   return {

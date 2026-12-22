@@ -52,30 +52,34 @@ async function bufferedFetch(input: RequestInfo | URL, init?: RequestInit): Prom
 }
 
 export function createNetlifyBlobsStore(): GiftStore {
-  const blobs = getBlobStore({
-    name: STORE_NAME,
-    consistency: "strong",
-    // Requests go through our own wrapper: it keeps fetch bound (the library
-    // calls it detached), skips Next.js's patched fetch, and hands back a fully
-    // buffered Response — inside the Next.js server, cancelling an unread
-    // response stream (which the library does on 404s) can hang forever.
-    fetch: bufferedFetch,
-  });
+  // A fresh handle for every operation. On Netlify the access token comes with
+  // each request and expires shortly after; a handle kept from an earlier
+  // request fails with "Token expired". Creating one is cheap (no network).
+  const blobs = () =>
+    getBlobStore({
+      name: STORE_NAME,
+      consistency: "strong",
+      // Requests go through our own wrapper: it keeps fetch bound (the library
+      // calls it detached), skips Next.js's patched fetch, and hands back a fully
+      // buffered Response — inside the Next.js server, cancelling an unread
+      // response stream (which the library does on 404s) can hang forever.
+      fetch: bufferedFetch,
+    });
 
   async function readIndex(treeId: string) {
-    const res = await blobs.getWithMetadata(`index/${treeId}`, { type: "json" });
+    const res = await blobs().getWithMetadata(`index/${treeId}`, { type: "json" });
     return { index: (res?.data as TreeIndex | undefined) ?? { gifts: [] }, etag: res?.etag ?? null };
   }
 
   /** Read-modify-write a JSON blob with optimistic concurrency. */
   async function update<T>(key: string, empty: T, change: (current: T) => T): Promise<T> {
     for (let attempt = 0; attempt < MAX_CAS_ATTEMPTS; attempt++) {
-      const res = await blobs.getWithMetadata(key, { type: "json" });
+      const res = await blobs().getWithMetadata(key, { type: "json" });
       const current = (res?.data as T | undefined) ?? empty;
       const next = change(current);
       const result = res?.etag
-        ? await blobs.setJSON(key, next, { onlyIfMatch: res.etag })
-        : await blobs.setJSON(key, next, { onlyIfNew: true });
+        ? await blobs().setJSON(key, next, { onlyIfMatch: res.etag })
+        : await blobs().setJSON(key, next, { onlyIfNew: true });
       if (result.modified) return next;
       await sleep(15 + Math.random() * 40 * (attempt + 1));
     }
@@ -86,12 +90,12 @@ export function createNetlifyBlobsStore(): GiftStore {
     kind: "netlify-blobs",
 
     async getTree(id) {
-      return ((await blobs.get(`trees/${id}`, { type: "json" })) as Tree | null) ?? null;
+      return ((await blobs().get(`trees/${id}`, { type: "json" })) as Tree | null) ?? null;
     },
 
     async createTree({ id, name, decor }) {
       const tree: Tree = { id, name, createdAt: new Date().toISOString(), ...(decor ? { decor } : {}) };
-      const { modified } = await blobs.setJSON(`trees/${id}`, tree, { onlyIfNew: true });
+      const { modified } = await blobs().setJSON(`trees/${id}`, tree, { onlyIfNew: true });
       return modified ? tree : null;
     },
 
@@ -105,7 +109,7 @@ export function createNetlifyBlobsStore(): GiftStore {
     },
 
     async getGift(treeId, giftId) {
-      return ((await blobs.get(`gifts/${treeId}/${giftId}`, { type: "json" })) as GiftDetail | null) ?? null;
+      return ((await blobs().get(`gifts/${treeId}/${giftId}`, { type: "json" })) as GiftDetail | null) ?? null;
     },
 
     async addGift(treeId, gift: NewGift) {
@@ -120,7 +124,7 @@ export function createNetlifyBlobsStore(): GiftStore {
         shape: gift.shape,
         createdAt: new Date().toISOString(),
       };
-      await blobs.setJSON(`gifts/${treeId}/${detail.id}`, detail);
+      await blobs().setJSON(`gifts/${treeId}/${detail.id}`, detail);
       const { senderName: _s, message: _m, ...summary } = detail;
       void _s;
       void _m;

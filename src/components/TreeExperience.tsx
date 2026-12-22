@@ -13,7 +13,7 @@ import { Countdown } from "@/components/ui/Countdown";
 import { CreateTreeModal } from "@/components/ui/CreateTreeModal";
 import { ShareModal } from "@/components/ui/ShareModal";
 import { Toast } from "@/components/ui/Toast";
-import { forgetOwnerKey, getOwnerKey, ownerLink, takeOwnerKeyFromHash } from "@/lib/owner-key";
+import { forgetOwnerKey, getOwnerKey, ownerLink, rememberTree, takeOwnerKeyFromHash } from "@/lib/owner-key";
 import { resolveDecor } from "@/lib/tree-decor";
 import type { GiftSummary, Tree } from "@/lib/types";
 
@@ -42,12 +42,11 @@ export function TreeExperience({ tree, initialGifts, isHome, welcome = false, si
   const scenePath = `/tree/${tree.id}`;
   const decor = useMemo(() => resolveDecor(tree.decor), [tree.decor]);
   const isPrivate = !!tree.privateGifts;
-  // the creator's key for a creator-only tree, once the server has confirmed it
+  // the creator's key for this tree, once the server has confirmed it
   const [ownerKey, setOwnerKey] = useState<string | null>(null);
   const [privateLink, setPrivateLink] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isPrivate) return;
     const key = takeOwnerKeyFromHash(tree.id) ?? getOwnerKey(tree.id);
     if (!key) return;
     let live = true;
@@ -57,6 +56,7 @@ export function TreeExperience({ tree, initialGifts, isHome, welcome = false, si
         if (!live) return;
         if (d.owner) {
           setOwnerKey(key);
+          rememberTree({ id: tree.id, name: tree.name });
           setPrivateLink(ownerLink(window.location.origin, tree.id, key));
         } else forgetOwnerKey(tree.id);
       })
@@ -64,7 +64,7 @@ export function TreeExperience({ tree, initialGifts, isHome, welcome = false, si
     return () => {
       live = false;
     };
-  }, [isPrivate, tree.id]);
+  }, [tree.id, tree.name]);
 
   const showToast = useCallback((msg: string) => {
     clearTimeout(toastTimer.current);
@@ -333,6 +333,8 @@ export function TreeExperience({ tree, initialGifts, isHome, welcome = false, si
         welcome={welcome}
         onCopied={() => showToast("Link copied — send it to someone you love")}
         ownerLink={privateLink}
+        ownerKey={ownerKey}
+        privateGifts={isPrivate}
       />
       <CreateTreeModal open={createOpen} onClose={() => setCreateOpen(false)} />
       <Toast message={toast} />

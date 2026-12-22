@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { StaticTree } from "@/components/scene/TreeScene";
 import { TreeLights } from "@/components/scene/TreeLights";
 import { LIMITS } from "@/lib/config";
-import { saveOwnerKey } from "@/lib/owner-key";
+import { getMyTrees, saveOwnerKey, type MyTree } from "@/lib/owner-key";
 import {
   DEFAULT_DECOR,
   LIGHTS,
@@ -45,6 +45,7 @@ const conic = (colors: readonly string[]) =>
 
 export function CreateTreeModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
+  const [mode, setMode] = useState<"new" | "mine">("new");
   const [name, setName] = useState("");
   const [website, setWebsite] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -63,6 +64,7 @@ export function CreateTreeModal({ open, onClose }: { open: boolean; onClose: () 
     setError(null);
     setStep("decorate");
     setTab("tree");
+    setMode("new");
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [open]);
 
@@ -99,7 +101,7 @@ export function CreateTreeModal({ open, onClose }: { open: boolean; onClose: () 
         setBusy(false);
         return;
       }
-      if (data.ownerKey) saveOwnerKey(data.tree.id, data.ownerKey);
+      if (data.ownerKey) saveOwnerKey(data.tree.id, data.ownerKey, data.tree.name);
       router.push(`/tree/${data.tree.id}?welcome=1`);
     } catch {
       setError("You seem to be offline. Please try again.");
@@ -111,8 +113,39 @@ export function CreateTreeModal({ open, onClose }: { open: boolean; onClose: () 
 
   return (
     <Modal open={open} onClose={onClose} label="Plant your own tree" className="max-w-[520px]">
-      <form onSubmit={submit} noValidate className="relative p-6 sm:p-8">
-        <div className="flex items-start justify-between gap-4">
+      <div className="relative p-6 sm:p-8">
+        <div className="flex items-center justify-between gap-4">
+          <div role="tablist" aria-label="Plant or find a tree" className="flex rounded-full bg-paper-200/70 p-1 text-sm">
+            {(
+              [
+                ["new", "New tree"],
+                ["mine", "My tree"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={mode === k}
+                onClick={() => {
+                  setMode(k);
+                  setError(null);
+                }}
+                className={`relative rounded-full px-4 py-1.5 transition ${mode === k ? "text-paper-50" : "text-ink-soft hover:text-ink"}`}
+              >
+                {mode === k && <motion.span layoutId="plant-mode" className="absolute inset-0 rounded-full bg-ink" />}
+                <span className="relative">{label}</span>
+              </button>
+            ))}
+          </div>
+          <CloseButton onClick={onClose} />
+        </div>
+
+        {mode === "mine" ? (
+          <FindMyTree onDone={onClose} />
+        ) : (
+      <form onSubmit={submit} noValidate className="relative">
+        <div className="mt-5 flex items-start justify-between gap-4">
           <div>
             <p className="text-[12px] uppercase tracking-[0.2em] text-ink-mute">Step {step === "decorate" ? 1 : 2} of 2 · your own little magic</p>
             <h2 className="mt-1.5 font-display text-[2.1rem] font-light leading-tight">
@@ -127,7 +160,6 @@ export function CreateTreeModal({ open, onClose }: { open: boolean; onClose: () 
               )}
             </h2>
           </div>
-          <CloseButton onClick={onClose} />
         </div>
 
         {/* live preview, kept across both steps */}
@@ -293,6 +325,8 @@ export function CreateTreeModal({ open, onClose }: { open: boolean; onClose: () 
           )}
         </AnimatePresence>
       </form>
+        )}
+      </div>
     </Modal>
   );
 }
@@ -308,5 +342,108 @@ function Swatch({ label, bg, active, onClick }: { label: string; bg: string; act
       />
       <span className={`w-full truncate text-center text-[11px] ${active ? "text-ink" : "text-ink-mute"}`}>{label}</span>
     </button>
+  );
+}
+
+/** "My tree": type your tree key (or pick a tree this browser remembers). */
+function FindMyTree({ onDone }: { onDone: () => void }) {
+  const router = useRouter();
+  const [key, setKey] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [mine, setMine] = useState<MyTree[]>([]);
+
+  useEffect(() => {
+    setMine(getMyTrees()); // eslint-disable-line react-hooks/set-state-in-effect -- browser-only data
+  }, []);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    if (!key.trim()) {
+      setError("Please type your tree key.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/trees/find", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Something went wrong. Please try again.");
+        setBusy(false);
+        return;
+      }
+      saveOwnerKey(data.tree.id, data.key, data.tree.name);
+      onDone();
+      router.push(`/tree/${data.tree.id}`);
+    } catch {
+      setError("You seem to be offline. Please try again.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-5">
+      <h2 className="font-display text-[2.1rem] font-light leading-tight">
+        Find your <span className="italic">tree</span>
+      </h2>
+      <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">
+        Type the tree key you got when you planted your tree. It works on any phone or computer.
+      </p>
+
+      <form onSubmit={submit} noValidate className="mt-5">
+        <label className="block">
+          <span className="block text-[12px] uppercase tracking-[0.16em] text-ink-mute">Your tree key</span>
+          <input
+            data-autofocus
+            value={key}
+            onChange={(e) => setKey(e.target.value)}
+            maxLength={120}
+            placeholder="e.g. ABCD234XYZ-K7QM-X2PA-9RTF"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            className="field font-mono tracking-wider uppercase placeholder:normal-case placeholder:tracking-normal"
+            aria-invalid={!!error}
+          />
+        </label>
+        {error && (
+          <p role="alert" className="mt-3 text-sm text-berry">
+            {error}
+          </p>
+        )}
+        <button type="submit" disabled={busy} className="btn-ink mt-6 w-full rounded-full px-6 py-4 text-[15px] font-medium">
+          {busy ? "Finding your tree…" : "Go to my tree"}
+        </button>
+      </form>
+
+      {mine.length > 0 && (
+        <div className="mt-7 border-t border-ink/10 pt-5">
+          <p className="text-[12px] uppercase tracking-[0.16em] text-ink-mute">Remembered on this device</p>
+          <ul className="mt-3 space-y-2">
+            {mine.map((t) => (
+              <li key={t.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDone();
+                    router.push(`/tree/${t.id}`);
+                  }}
+                  className="flex w-full items-center justify-between rounded-2xl bg-paper-200/60 px-4 py-3 text-left text-sm text-ink transition hover:bg-paper-200"
+                >
+                  <span className="font-display text-base italic">{t.name}</span>
+                  <span aria-hidden className="text-ink-mute">→</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }

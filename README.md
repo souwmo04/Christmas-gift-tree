@@ -41,6 +41,11 @@ Framer Motion · Supabase (Postgres) · deployable on Vercel.
   Share dialog offers a private link (`/tree/<id>#key=…`) for their other
   devices. Only a hash of the key is stored, and the server checks it before
   revealing any gift.
+- **Tree keys: come back to your tree from anywhere**: every new tree gets
+  a key like `ABCD234XYZ-K7QM-X2PA-9RTF`, shown after planting and under
+  Share. Under *Plant your own tree → My tree*, type it on any device to go
+  back to your tree as its owner. The browser also remembers trees you own.
+  Key lookups are rate-limited, and only a hash of each key is stored.
 - **Shareable trees**: every tree has a unique URL (`/tree/<id>`), a Copy Link
   button, native sharing via the Web Share API, WhatsApp, X and email links,
   and a dynamic social preview image.

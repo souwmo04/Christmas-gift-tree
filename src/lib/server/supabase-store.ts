@@ -33,7 +33,8 @@ const toTree = (r: TreeRow): StoredTree => ({
   name: r.name,
   createdAt: r.created_at,
   ...(r.decor ? { decor: r.decor } : {}),
-  ...(r.private_gifts ? { privateGifts: true, ownerKeyHash: r.owner_key_hash ?? undefined } : {}),
+  ...(r.owner_key_hash ? { ownerKeyHash: r.owner_key_hash } : {}),
+  ...(r.private_gifts ? { privateGifts: true } : {}),
 });
 const TREE_COLUMNS = "id, name, created_at, decor, private_gifts, owner_key_hash";
 
@@ -67,7 +68,7 @@ export function createSupabaseStore(url: string, serviceKey: string): GiftStore 
       const { data, error } = await db
         .from("trees")
         .upsert(
-          { id, name, decor: decor ?? null, private_gifts: !!privateGifts, owner_key_hash: privateGifts ? ownerKeyHash : null },
+          { id, name, decor: decor ?? null, private_gifts: !!privateGifts, owner_key_hash: ownerKeyHash ?? null },
           { onConflict: "id", ignoreDuplicates: true },
         )
         .select(TREE_COLUMNS);

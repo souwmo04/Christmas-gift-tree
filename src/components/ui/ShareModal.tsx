@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { displayKey } from "@/lib/owner-key";
 import { CloseButton, Modal } from "./Modal";
 
 interface Props {
@@ -12,9 +13,12 @@ interface Props {
   onCopied: () => void;
   /** the creator's private link (only shown to the owner of a creator-only tree) */
   ownerLink?: string | null;
+  /** the creator's tree key (only for the owner) */
+  ownerKey?: string | null;
+  privateGifts?: boolean;
 }
 
-export function ShareModal({ open, onClose, path, treeName, welcome = false, onCopied, ownerLink }: Props) {
+export function ShareModal({ open, onClose, path, treeName, welcome = false, onCopied, ownerLink, ownerKey, privateGifts = false }: Props) {
   const [url, setUrl] = useState(path);
   const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
@@ -29,6 +33,14 @@ export function ShareModal({ open, onClose, path, treeName, welcome = false, onC
   const text = `Come leave a little gift under ${treeName} 🎄✨`;
 
   const [ownerCopied, setOwnerCopied] = useState(false);
+  const [keyCopied, setKeyCopied] = useState(false);
+
+  async function copyKey() {
+    if (!ownerKey) return;
+    await writeClipboard(displayKey(ownerKey));
+    setKeyCopied(true);
+    setTimeout(() => setKeyCopied(false), 2200);
+  }
 
   async function copy() {
     await writeClipboard(url);
@@ -136,16 +148,25 @@ export function ShareModal({ open, onClose, path, treeName, welcome = false, onC
           </a>
         </div>
 
-        {ownerLink && (
+        {ownerKey && (
           <div className="relative mt-7 rounded-2xl bg-paper-200/70 p-4 ring-1 ring-ink/5">
-            <p className="text-[12px] uppercase tracking-[0.16em] text-ink-mute">Only for you · keep it secret</p>
-            <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
-              Only you can open the gifts on this tree. This browser remembers you. To open them on another phone or
-              computer, use your private link. Don&apos;t share it: anyone with it can open your gifts.
+            <p className="text-[12px] uppercase tracking-[0.16em] text-ink-mute">Your tree key · only for you</p>
+            <p className="mt-2 select-all break-all rounded-xl bg-white px-3 py-2.5 text-center font-mono text-[15px] tracking-wider text-ink ring-1 ring-ink/10">
+              {displayKey(ownerKey)}
             </p>
-            <button type="button" onClick={copyOwner} className="btn-line mt-3 w-full rounded-full px-4 py-2.5 text-sm">
-              {ownerCopied ? "Private link copied" : "Copy my private link"}
-            </button>
+            <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+              Save this key. On any phone or computer, go to <em>Plant your own tree → My tree</em> and type it to come
+              back to your tree{privateGifts ? " and open your gifts" : ""}. This browser already remembers you.
+              {privateGifts ? " Keep it secret: anyone with it can open your gifts." : " Keep it to yourself."}
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button type="button" onClick={copyKey} className="btn-ink rounded-full px-4 py-2.5 text-sm">
+                {keyCopied ? "Key copied" : "Copy key"}
+              </button>
+              <button type="button" onClick={copyOwner} disabled={!ownerLink} className="btn-line rounded-full px-4 py-2.5 text-sm">
+                {ownerCopied ? "Link copied" : "Copy private link"}
+              </button>
+            </div>
           </div>
         )}
       </div>

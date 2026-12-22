@@ -22,19 +22,39 @@ export function publicTree({ ownerKeyHash: _hash, ...tree }: StoredTree): Tree {
   return tree;
 }
 
-/* ── Owner keys (creator-only gifts) ─────────────────────────── */
+/* ── Owner keys ──────────────────────────────────────────────
+   Every planted tree gets a key its creator can type to find the tree again
+   and to open creator-only gifts. It looks like "<treeId>-xxxx-xxxx-xxxx":
+   the tree id says which tree, the 12 random characters (~60 bits) prove
+   ownership. Only a hash is stored. */
 
 const hashKey = (key: string) => createHash("sha256").update(`gift-tree-owner:${key}`).digest("hex");
 
-export const newOwnerKey = () => randomBytes(24).toString("base64url");
+const KEY_RE = /^([a-z0-9][a-z0-9-]{2,39})-([a-z2-9]{4})-([a-z2-9]{4})-([a-z2-9]{4})$/;
 
-/** Does this request carry the tree's owner key? */
-export function isOwner(tree: StoredTree, req: Request): boolean {
-  const key = req.headers.get("x-owner-key")?.trim();
+export function newOwnerKey(treeId: string): string {
+  const group = () => newTreeId(4);
+  return `${treeId}-${group()}-${group()}-${group()}`;
+}
+
+/** Tidy a typed key (case, spaces) and read the tree id out of it. */
+export function parseOwnerKey(raw: string): { key: string; treeId: string } | null {
+  const key = raw.trim().toLowerCase().replace(/\s+/g, "");
+  const m = KEY_RE.exec(key);
+  return m ? { key, treeId: m[1] } : null;
+}
+
+/** Is this the tree's owner key? (constant-time compare of the hashes) */
+export function keyMatches(tree: StoredTree, key: string | null | undefined): boolean {
   if (!key || !tree.ownerKeyHash || key.length > 100) return false;
   const a = Buffer.from(hashKey(key), "hex");
   const b = Buffer.from(tree.ownerKeyHash, "hex");
   return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** Does this request carry the tree's owner key? */
+export function isOwner(tree: StoredTree, req: Request): boolean {
+  return keyMatches(tree, req.headers.get("x-owner-key")?.trim());
 }
 
 /** The home page tree is created on first visit, with a welcome gift from the elves. */
@@ -68,15 +88,10 @@ export function newTreeId(length = 10): string {
 
 export async function createTree(name: string, decor?: TreeDecor, privateGifts = false) {
   const store = getStore();
-  const ownerKey = privateGifts ? newOwnerKey() : null;
   for (let attempt = 0; attempt < 5; attempt++) {
-    const tree = await store.createTree({
-      id: newTreeId(),
-      name,
-      decor,
-      privateGifts,
-      ownerKeyHash: ownerKey ? hashKey(ownerKey) : undefined,
-    });
+    const id = newTreeId();
+    const ownerKey = newOwnerKey(id);
+    const tree = await store.createTree({ id, name, decor, privateGifts, ownerKeyHash: hashKey(ownerKey) });
     if (tree) return { tree: publicTree(tree), ownerKey };
   }
   throw new Error("Could not allocate a tree id");

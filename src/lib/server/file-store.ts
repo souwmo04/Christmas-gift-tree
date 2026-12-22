@@ -75,7 +75,8 @@ export function createFileStore(): GiftStore {
           name,
           createdAt: new Date().toISOString(),
           ...(decor ? { decor } : {}),
-          ...(privateGifts ? { privateGifts: true, ownerKeyHash } : {}),
+          ...(ownerKeyHash ? { ownerKeyHash } : {}),
+          ...(privateGifts ? { privateGifts: true } : {}),
         };
         data.trees[id] = tree;
         return tree;

@@ -99,7 +99,8 @@ export function createNetlifyBlobsStore(): GiftStore {
           name,
           createdAt: new Date().toISOString(),
           ...(decor ? { decor } : {}),
-          ...(privateGifts ? { privateGifts: true, ownerKeyHash } : {}),
+          ...(ownerKeyHash ? { ownerKeyHash } : {}),
+          ...(privateGifts ? { privateGifts: true } : {}),
         };
       const { modified } = await blobs().setJSON(`trees/${id}`, tree, { onlyIfNew: true });
       return modified ? tree : null;

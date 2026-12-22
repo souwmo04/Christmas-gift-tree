@@ -37,8 +37,8 @@ export async function POST(req: Request) {
     }
 
     const { tree, ownerKey } = await createTree(`${possessive(ownerName)} Christmas Tree`, decor, !!privateGifts);
-    // the owner key is shown once, to its creator; only its hash is stored
-    return json(ownerKey ? { tree, ownerKey } : { tree }, 201);
+    // the owner key goes to its creator only; just its hash is stored
+    return json({ tree, ownerKey }, 201);
   } catch (err) {
     if (err instanceof StorageNotConfiguredError) return json({ error: err.message }, 503);
     console.error("create tree failed", err);

@@ -1,0 +1,99 @@
+import "server-only";
+import { createHash, randomBytes } from "node:crypto";
+import { HOME_TREE_ID, HOME_TREE_NAME, MAX_GIFTS_PER_TREE } from "../config";
+import type { TreeWithGifts } from "../types";
+import { TREE_ID_RE } from "../validation";
+import { getStore } from "./store";
+
+export async function loadTree(id: string): Promise<TreeWithGifts | null> {
+  if (!TREE_ID_RE.test(id)) return null;
+  const store = getStore();
+  let tree = await store.getTree(id);
+  if (!tree && id === HOME_TREE_ID) tree = await ensureHomeTree();
+  if (!tree) return null;
+  const gifts = await store.listGifts(id, MAX_GIFTS_PER_TREE);
+  return { tree, gifts };
+}
+
+/** The home page tree is created on first visit, with a welcome gift from the elves. */
+async function ensureHomeTree() {
+  const store = getStore();
+  const created = await store.createTree({ id: HOME_TREE_ID, name: HOME_TREE_NAME });
+  if (created) {
+    await store.addGift(HOME_TREE_ID, {
+      senderName: "The Little Elves",
+      title: "The first gift",
+      message:
+        "We hung every light by hand and saved the warmest spot beneath the branches for you.\n\nLeave a few kind words for someone you love — they'll glow here until Christmas morning, and long after.",
+      wrap: "crimson",
+      ribbon: "gold",
+      pattern: "stars",
+      shape: "cube",
+    });
+    return created;
+  }
+  return store.getTree(HOME_TREE_ID);
+}
+
+const ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789"; // no 0/o/1/l lookalikes
+
+export function newTreeId(length = 10): string {
+  const bytes = randomBytes(length);
+  let id = "";
+  for (let i = 0; i < length; i++) id += ALPHABET[bytes[i] % ALPHABET.length];
+  return id;
+}
+
+export async function createTree(name: string) {
+  const store = getStore();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const tree = await store.createTree({ id: newTreeId(), name });
+    if (tree) return tree;
+  }
+  throw new Error("Could not allocate a tree id");
+}
+
+/* ── Request helpers ─────────────────────────────────────────── */
+
+export function clientKey(req: Request): string {
+  const fwd = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const ip = fwd || req.headers.get("x-real-ip") || "local";
+  const salt =
+    process.env.RATE_LIMIT_SALT || process.env.SUPABASE_SERVICE_ROLE_KEY || "christmas-gift-tree-dev-salt";
+  return createHash("sha256").update(`${salt}:${ip}`).digest("hex").slice(0, 40);
+}
+
+/** Reject cross-site form posts: the Origin (if sent) must match the Host. */
+export function isSameOrigin(req: Request): boolean {
+  const origin = req.headers.get("origin");
+  if (!origin) return true;
+  try {
+    const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
+export interface RateRule {
+  bucket: string;
+  windowSeconds: number;
+  max: number;
+}
+
+/** Returns a retry hint (seconds) if any rule is exceeded, otherwise null. */
+export async function checkRateLimits(key: string, rules: RateRule[]): Promise<number | null> {
+  const store = getStore();
+  for (const rule of rules) {
+    const count = await store.hitRateLimit(rule.bucket, key, rule.windowSeconds);
+    if (count >= rule.max) return rule.windowSeconds;
+  }
+  return null;
+}
+
+export function json(data: unknown, status = 200, headers: Record<string, string> = {}) {
+  return Response.json(data, {
+    status,
+    headers: { "Cache-Control": "no-store", ...headers },
+  });
+}

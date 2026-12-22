@@ -15,6 +15,11 @@ export const LIMITS = {
 export function siteUrl(): string {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL;
   if (explicit) return explicit.replace(/\/$/, "");
+  // Netlify exposes the site's main URL as URL
+  const netlify = process.env.URL;
+  if (netlify && /^https?:\/\//.test(netlify) && (process.env.NETLIFY || process.env.GIFT_STORE_BUILD_TARGET === "netlify")) {
+    return netlify.replace(/\/$/, "");
+  }
   const prod = process.env.VERCEL_PROJECT_PRODUCTION_URL;
   if (prod) return `https://${prod}`;
   const preview = process.env.VERCEL_URL;

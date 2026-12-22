@@ -2,12 +2,13 @@ import "server-only";
 import type { GiftDetail, GiftSummary, Tree } from "../types";
 import type { GiftInput } from "../validation";
 import { createFileStore } from "./file-store";
+import { createNetlifyBlobsStore } from "./netlify-blobs-store";
 import { createSupabaseStore } from "./supabase-store";
 
 export type NewGift = Omit<GiftInput, "website" | "elapsedMs">;
 
 export interface GiftStore {
-  readonly kind: "supabase" | "file";
+  readonly kind: "supabase" | "netlify-blobs" | "file";
   getTree(id: string): Promise<Tree | null>;
   /** Inserts the tree; returns null if the id is already taken. */
   createTree(tree: { id: string; name: string }): Promise<Tree | null>;
@@ -23,21 +24,28 @@ export interface GiftStore {
 export class StorageNotConfiguredError extends Error {
   constructor() {
     super(
-      "Gift storage is not configured. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (see README).",
+      "Gift storage is not configured. Deploy on Netlify (Netlify Blobs is used automatically) or set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (see README).",
     );
   }
 }
 
 let cached: GiftStore | null = null;
 
-export function isStorageConfigured(): boolean {
-  return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) || !process.env.VERCEL;
+/** True when running on Netlify (detected at build time, or via the runtime Blobs context). */
+function onNetlify(): boolean {
+  return (
+    process.env.GIFT_STORE === "netlify-blobs" ||
+    process.env.GIFT_STORE_BUILD_TARGET === "netlify" ||
+    Boolean(process.env.NETLIFY_BLOBS_CONTEXT)
+  );
 }
 
 /**
- * Supabase when configured. Otherwise a local JSON file store, which is
- * handy for development and self-hosting but unavailable on Vercel
- * (its filesystem is read-only and not shared between instances).
+ * Picks the storage backend:
+ *  1. Supabase, when SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY are set
+ *  2. Netlify Blobs, when running on Netlify (zero configuration)
+ *  3. a local JSON file, for development and self-hosting
+ * On Vercel without Supabase there is no writable shared storage, so it refuses.
  */
 export function getStore(): GiftStore {
   if (cached) return cached;
@@ -45,7 +53,9 @@ export function getStore(): GiftStore {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (url && key) {
     cached = createSupabaseStore(url, key);
-  } else if (!process.env.VERCEL) {
+  } else if (onNetlify()) {
+    cached = createNetlifyBlobsStore();
+  } else if (!process.env.VERCEL && process.env.GIFT_STORE !== "none") {
     cached = createFileStore();
   } else {
     throw new StorageNotConfiguredError();

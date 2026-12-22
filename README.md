@@ -100,16 +100,39 @@ Copy `.env.example` to `.env.local` and fill it in:
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `SUPABASE_URL` | ✅ in production | Your Supabase project URL |
-| `SUPABASE_SERVICE_ROLE_KEY` | ✅ in production | Service-role key, **server only** |
+| `SUPABASE_URL` | on Vercel (not needed on Netlify) | Your Supabase project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | on Vercel (not needed on Netlify) | Service-role key, **server only** |
 | `RATE_LIMIT_SALT` | recommended | A long random string used to hash visitor IPs (`openssl rand -hex 32`) |
-| `NEXT_PUBLIC_SITE_URL` | optional | Public URL used in social previews (auto-detected on Vercel) |
+| `NEXT_PUBLIC_SITE_URL` | optional | Public URL used in social previews (auto-detected on Vercel and Netlify) |
 | `NEXT_PUBLIC_HOME_TREE_ID` | optional | Slug of the tree on the home page (default `little-magic`) |
 | `NEXT_PUBLIC_HOME_TREE_NAME` | optional | Name of the home tree (default "The Little Magic Tree") |
 | `NEXT_PUBLIC_SIGNATURE` | optional | Signature shown in the footer (default `souwmo04`) |
 
 The home tree is created automatically on the first visit, with a welcome gift
 from "The Little Elves".
+
+---
+
+## 🌐 Deploying to Netlify (easiest — no database needed)
+
+On Netlify, gifts are stored in **Netlify Blobs**, the storage built into every
+Netlify site. No Supabase project, no keys.
+
+1. At [app.netlify.com](https://app.netlify.com), click **Add new project →
+   Import an existing project → GitHub** and pick
+   `souwmo04/Christmas-gift-tree`. The settings come from
+   [`netlify.toml`](netlify.toml); keep them.
+2. Optional but recommended, under **Environment variables**: `RATE_LIMIT_SALT`
+   (any long random string). `NEXT_PUBLIC_SITE_URL` is detected automatically
+   from Netlify's `URL`; set it only if you use a custom domain.
+3. Click **Deploy**. Your tree is live at `https://<name>.netlify.app`.
+
+Gifts are saved under the `christmas-gift-tree` store (visible in the site's
+**Blobs** tab). If `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set,
+Supabase is used instead.
+
+Storage is chosen automatically: Supabase if configured → Netlify Blobs on
+Netlify → a local JSON file (`.data/store.json`) for development.
 
 ---
 

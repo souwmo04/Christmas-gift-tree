@@ -56,8 +56,10 @@ export async function createTree(name: string) {
 /* ── Request helpers ─────────────────────────────────────────── */
 
 export function clientKey(req: Request): string {
+  // Netlify sets x-nf-client-connection-ip itself (clients can't spoof it)
+  const netlifyIp = req.headers.get("x-nf-client-connection-ip")?.trim();
   const fwd = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = fwd || req.headers.get("x-real-ip") || "local";
+  const ip = netlifyIp || fwd || req.headers.get("x-real-ip") || "local";
   const salt =
     process.env.RATE_LIMIT_SALT || process.env.SUPABASE_SERVICE_ROLE_KEY || "christmas-gift-tree-dev-salt";
   return createHash("sha256").update(`${salt}:${ip}`).digest("hex").slice(0, 40);

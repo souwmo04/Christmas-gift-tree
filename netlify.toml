@@ -1,0 +1,9 @@
+# Netlify deploy settings — Next.js is handled by Netlify's built-in Next.js runtime.
+# Gifts are stored in Netlify Blobs automatically (no database or keys needed).
+
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"

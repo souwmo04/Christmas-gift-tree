@@ -10,6 +10,11 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Netlify sets NETLIFY=true during its builds; bake that in so the server
+  // picks Netlify Blobs storage automatically at runtime.
+  env: {
+    GIFT_STORE_BUILD_TARGET: process.env.NETLIFY === "true" ? "netlify" : "",
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
